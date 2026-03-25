@@ -1,0 +1,2233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>家里蹲模拟器</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/main.css">
+    <style>
+        /* 新增样式：成就和目标系统 */
+        .achievement-popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #16213e;
+            border: 3px solid #e94560;
+            padding: 20px;
+            z-index: 2000;
+            text-align: center;
+            animation: popIn 0.5s ease;
+        }
+        @keyframes popIn {
+            0% { transform: translate(-50%, -50%) scale(0); }
+            80% { transform: translate(-50%, -50%) scale(1.1); }
+            100% { transform: translate(-50%, -50%) scale(1); }
+        }
+        .goal-tracker {
+            background: #1a1a2e;
+            border: 2px solid #0f3460;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+        .goal-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 5px 0;
+            border-bottom: 1px dashed #0f3460;
+        }
+        .goal-progress {
+            width: 60%;
+            height: 8px;
+            background: #000;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .goal-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #e94560, #ff6b6b);
+            transition: width 0.3s ease;
+        }
+        .achievement-list {
+            max-height: 150px;
+            overflow-y: auto;
+        }
+        .achievement-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px;
+            background: #1a1a2e;
+            margin-bottom: 5px;
+            border-radius: 4px;
+            opacity: 0.5;
+        }
+        .achievement-item.unlocked {
+            opacity: 1;
+            border: 1px solid #e94560;
+        }
+        .achievement-icon { font-size: 1.2rem; }
+        .achievement-text { font-size: 0.7rem; flex: 1; }
+        .high-risk {
+            background: linear-gradient(135deg, #e94560, #ff6b6b);
+            border: 2px solid #ff6b6b !important;
+        }
+        .high-risk::after {
+            content: ' 🔥 高风险';
+            font-size: 0.6rem;
+            margin-left: 5px;
+        }
+
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <!-- 顶部状态栏 -->
+        <header id="header">
+            <div class="game-title">家里蹲模拟器</div>
+            <div class="time-display">
+                <span id="year">第1年</span>
+                <span id="month">第1月</span>
+                <span id="day">第1天</span>
+                <span id="week">第1周</span>
+            </div>
+            <div class="actions-remaining">
+                行动点: <span id="actions">2</span>/2
+            </div>
+        </header>
+
+        <!-- 主要游戏区域 -->
+        <main id="main">
+            <!-- 左侧：数值面板 -->
+            <aside id="stats-panel">
+                <h2>状态</h2>
+                <div class="stats-grid">
+                    <div class="stat-item" data-stat="health">
+                        <span class="stat-icon">❤️</span>
+                        <span class="stat-name">健康</span>
+                        <div class="stat-bar-container">
+                            <div class="stat-bar" id="health-bar"></div>
+                        </div>
+                        <span class="stat-value" id="health-value">80</span>
+                    </div>
+                    <div class="stat-item" data-stat="mood">
+                        <span class="stat-icon">😊</span>
+                        <span class="stat-name">心情</span>
+                        <div class="stat-bar-container">
+                            <div class="stat-bar" id="mood-bar"></div>
+                        </div>
+                        <span class="stat-value" id="mood-value">60</span>
+                    </div>
+                    <div class="stat-item" data-stat="money">
+                        <span class="stat-icon">💰</span>
+                        <span class="stat-name">存款</span>
+                        <span class="stat-value money" id="money-value">10000</span>
+                    </div>
+                    <div class="stat-item" data-stat="social">
+                        <span class="stat-icon">👥</span>
+                        <span class="stat-name">社交</span>
+                        <div class="stat-bar-container">
+                            <div class="stat-bar" id="social-bar"></div>
+                        </div>
+                        <span class="stat-value" id="social-value">40</span>
+                    </div>
+                    <div class="stat-item" data-stat="skills">
+                        <span class="stat-icon">📚</span>
+                        <span class="stat-name">技能</span>
+                        <div class="stat-bar-container">
+                            <div class="stat-bar" id="skills-bar"></div>
+                        </div>
+                        <span class="stat-value" id="skills-value">20</span>
+                    </div>
+                    <div class="stat-item" data-stat="family">
+                        <span class="stat-icon">🏠</span>
+                        <span class="stat-name">家庭</span>
+                        <div class="stat-bar-container">
+                            <div class="stat-bar" id="family-bar"></div>
+                        </div>
+                        <span class="stat-value" id="family-value">50</span>
+                    </div>
+                    <div class="stat-item" data-stat="reputation">
+                        <span class="stat-icon">🌐</span>
+                        <span class="stat-name">声誉</span>
+                        <div class="stat-bar-container">
+                            <div class="stat-bar" id="reputation-bar"></div>
+                        </div>
+                        <span class="stat-value" id="reputation-value">30</span>
+                    </div>
+                    <div class="stat-item" data-stat="discipline">
+                        <span class="stat-icon">⏰</span>
+                        <span class="stat-name">自律</span>
+                        <div class="stat-bar-container">
+                            <div class="stat-bar" id="discipline-bar"></div>
+                        </div>
+                        <span class="stat-value" id="discipline-value">30</span>
+                    </div>
+                    <div class="stat-item" data-stat="stress">
+                        <span class="stat-icon">😰</span>
+                        <span class="stat-name">压力</span>
+                        <div class="stat-bar-container">
+                            <div class="stat-bar" id="stress-bar"></div>
+                        </div>
+                        <span class="stat-value" id="stress-value">40</span>
+                    </div>
+                </div>
+
+                <!-- 目标追踪 -->
+                <div class="panel-section">
+                    <h3>🎯 当前目标</h3>
+                    <div id="goal-tracker"></div>
+                </div>
+
+                <!-- 成就系统 -->
+                <div class="panel-section">
+                    <h3>🏆 成就</h3>
+                    <div id="achievement-list" class="achievement-list"></div>
+                </div>
+            </aside>
+
+            <!-- 中央：游戏内容 -->
+            <section id="game-content">
+                <!-- Canvas 渲染区 -->
+                <canvas id="game-canvas" width="400" height="300"></canvas>
+
+                <!-- 事件显示区 -->
+                <div id="event-panel">
+                    <div class="event-header" id="event-title">欢迎来到家里蹲模拟器</div>
+                    <div class="event-description" id="event-description">
+                        你刚刚失业，决定在家休整一段时间。这是你在家里的第一天，阳光透过窗帘洒进来，你打算怎么度过呢？
+                    </div>
+                    <div class="event-options" id="event-options">
+                        <!-- 选项将由JavaScript动态生成 -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- 右侧：信息面板 -->
+            <aside id="info-panel">
+                <div class="panel-section">
+                    <h3>📊 游戏信息</h3>
+                    <div class="info-content">
+                        <p>总天数: <span id="total-days">0</span></p>
+                        <p>当前阶段: <span id="current-stage">新手期</span></p>
+                    </div>
+                </div>
+                <div class="panel-section">
+                    <h3>🎖️ 结局条件</h3>
+                    <div class="info-content goals">
+                        <p>✨ 经济独立: 存款≥50万, 技能≥70</p>
+                        <p>🎯 找到方向: 技能≥80, 心情≥60</p>
+                        <p>⚖️ 接受平衡: 心情≥50, 家庭≥50</p>
+                    </div>
+                </div>
+                <div class="panel-section">
+                    <h3>💡 操作</h3>
+                    <div class="controls">
+                        <button id="btn-save">💾 保存</button>
+                        <button id="btn-load">📂 读取</button>
+                        <button id="btn-restart">🔄 重新开始</button>
+                    </div>
+                </div>
+            </aside>
+        </main>
+
+        <!-- 底部：消息日志 -->
+        <footer id="message-log">
+            <div class="log-entry">游戏开始，祝你好运！</div>
+        </footer>
+    </div>
+
+    <!-- 成就弹出 -->
+    <div id="achievement-popup" class="achievement-popup" style="display: none;">
+        <div style="font-size: 2rem;">🏆</div>
+        <div id="achievement-popup-title" style="font-size: 1rem; color: #e94560; margin: 10px 0;"></div>
+        <div id="achievement-popup-desc" style="font-size: 0.8rem;"></div>
+    </div>
+
+    <!-- 游戏结束弹窗 -->
+    <div id="game-over-modal" class="modal hidden">
+        <div class="modal-content">
+            <h2 id="ending-title">游戏结束</h2>
+            <p id="ending-description">结局描述</p>
+            <div id="ending-stats"></div>
+            <div id="ending-achievements"></div>
+            <button id="btn-restart-modal" class="option-btn">再来一局</button>
+        </div>
+    </div>
+
+    <!-- 游戏脚本 -->
+    <script>
+        // ==================== 配置 ====================
+        const CONFIG = {
+            stats: {
+                health: { name: '健康', min: 0, max: 100, initial: 80, color: '#ef4444' },
+                mood: { name: '心情', min: 0, max: 100, initial: 60, color: '#06b6d4' },
+                money: { name: '存款', min: -50000, max: 1000000, initial: 10000, color: '#fbbf24' },
+                social: { name: '社交', min: 0, max: 100, initial: 40, color: '#10b981' },
+                skills: { name: '技能', min: 0, max: 100, initial: 20, color: '#a855f7' },
+                family: { name: '家庭', min: 0, max: 100, initial: 50, color: '#f97316' },
+                reputation: { name: '声誉', min: 0, max: 100, initial: 30, color: '#6366f1' },
+                discipline: { name: '自律', min: 0, max: 100, initial: 30, color: '#ec4899' },
+                stress: { name: '压力', min: 0, max: 100, initial: 40, color: '#fcd34d' }
+            },
+            // 新手期配置
+            tutorialDays: 7,
+            // 目标系统配置
+            weeklyGoals: [
+                { target: 'skills', value: 30, reward: { mood: 10, skills: 5 }, desc: '技能达到30' },
+                { target: 'money', value: 15000, reward: { mood: 5, discipline: 3 }, desc: '存款达到1.5万' },
+                { target: 'social', value: 50, reward: { social: 5, mood: 5 }, desc: '社交达到50' }
+            ]
+        };
+
+        // ==================== 游戏状态 ====================
+        const STATE = {
+            stats: {
+                health: 60, mood: 50, money: 5000,
+                social: 30, skills: 15, family: 40,
+                reputation: 20, discipline: 20, stress: 50
+            },
+            time: { year: 1, month: 1, day: 1, week: 1, actionsRemaining: 2, totalDays: 0 },
+            currentEvent: null,
+            isOver: false,
+            // 新增：目标追踪
+            currentGoals: [],
+            completedGoals: [],
+            // 新增：成就系统
+            unlockedAchievements: [],
+            // 新增：行为追踪（用于成就）
+            behaviors: {
+                earlyWakeStreak: 0,
+                totalExercise: 0,
+                skillBaseline: 15,
+                moneyBaseline: 5000,
+                socialLowest: 30,
+                familyHighDays: 0,
+                lazyDays: 0,
+                lazyStreak: 0
+            },
+            activeEventChains: [],
+            // 新增：教程模式
+            isTutorial: true,
+            // 新增：特殊标志（用于事件链）
+            flags: { hasCat: false, hasPartner: false, hasStartup: false, hasPet: false, hasExPartner: false, pendingInterview: false, momVisited: false, jobRejectionCount: 0 },
+            // 新增：求职状态（事件链追踪）
+            jobSearch: {
+                stage: 'none', // none, interviewing, waiting, offered, hired, rejected
+                pendingOffers: 0,
+                totalInterviews: 0,
+                totalRejections: 0,
+                daysSinceLastAction: 0
+            },
+            // 新增：已触发的事件ID列表（防止重复）
+            triggeredEvents: [],
+            milestones: []
+        };
+
+        // ==================== 成就定义 ====================
+        const ACHIEVEMENTS = {
+            // 基础成就
+            first_week: { id: 'first_week', name: '第一周', icon: '🗓️', desc: '存活7天', condition: s => s.time.totalDays >= 7 },
+            first_month: { id: 'first_month', name: '满月', icon: '🌙', desc: '存活30天', condition: s => s.time.totalDays >= 30 },
+            skill_learner: { id: 'skill_learner', name: '学习者', icon: '📖', desc: '技能达到40', condition: s => s.stats.skills >= 40 },
+            social_butterfly: { id: 'social_butterfly', name: '社交达人', icon: '🦋', desc: '社交达到60', condition: s => s.stats.social >= 60 },
+            rich: { id: 'rich', name: '小富翁', icon: '💎', desc: '存款达到10万', condition: s => s.stats.money >= 100000 },
+            disciplined: { id: 'disciplined', name: '自律者', icon: '⏰', desc: '自律达到60', condition: s => s.stats.discipline >= 60 },
+            low_stress: { id: 'low_stress', name: '佛系', icon: '🧘', desc: '压力低于20', condition: s => s.stats.stress <= 20 },
+            balanced: { id: 'balanced', name: '平衡大师', icon: '⚖️', desc: '所有数值都在40-80之间', condition: s => {
+                const vals = Object.values(s.stats);
+                return vals.every(v => v >= 40 && v <= 80);
+            }},
+            survivor: { id: 'survivor', name: '生存者', icon: '💪', desc: '存活90天', condition: s => s.time.totalDays >= 90 },
+            half_year: { id: 'half_year', name: '半年纪念', icon: '🎂', desc: '存活180天', condition: s => s.time.totalDays >= 180 },
+            year_master: { id: 'year_master', name: '年度达人', icon: '🏆', desc: '存活365天', condition: s => s.time.totalDays >= 365 },
+
+            // 行为追踪成就
+            early_bird: { id: 'early_bird', name: '早起一周', icon: '🌅', desc: '连续7天选择早起', condition: (s, b) => b.earlyWakeStreak >= 7 },
+            exercise_master: { id: 'exercise_master', name: '运动达人', icon: '🏃', desc: '累计运动30次', condition: (s, b) => b.totalExercise >= 30 },
+            self_learner: { id: 'self_learner', name: '自学成才', icon: '📚', desc: '技能从15涨到60', condition: (s, b) => s.stats.skills >= 60 && b.skillBaseline <= 15 },
+            money_doubler: { id: 'money_doubler', name: '存款翻倍', icon: '💰', desc: '存款从初始值翻倍', condition: (s, b) => s.stats.money >= b.moneyBaseline * 2 },
+            social_recovery: { id: 'social_recovery', name: '社恐治愈', icon: '🗣️', desc: '社交从30以下涨到50以上', condition: (s, b) => b.socialLowest < 30 && s.stats.social >= 50 },
+            family_harmony: { id: 'family_harmony', name: '家和万事兴', icon: '🏠', desc: '家庭保持70+超过30天', condition: (s, b) => b.familyHighDays >= 30 },
+            slacker_legend: { id: 'slacker_legend', name: '摆烂大师', icon: '🛌️', desc: '连续14天都选了睡懒觉...', hidden: true, condition: (s, b) => b.lazyStreak >= 14 }
+        };
+
+        // ==================== 目标系统 ====================
+        function generateWeeklyGoals() {
+            const week = STATE.time.week;
+            const goals = [];
+
+            // 基础目标：总是存在
+            goals.push({
+                id: `week_${week}_skills`,
+                description: `技能达到 ${25 + week * 5}`,
+                target: 'skills',
+                value: 25 + week * 5,
+                reward: { skills: 5, mood: 5 }
+            });
+
+            goals.push({
+                id: `week_${week}_money`,
+                description: `存款达到 ${10000 + week * 2000}`,
+                target: 'money',
+                value: 10000 + week * 2000,
+                reward: { mood: 5, discipline: 3 }
+            });
+
+            // 随机第三个目标
+            const thirdGoals = [
+                { target: 'social', value: 30 + week * 5, desc: '社交提升', reward: { social: 5, reputation: 3 } },
+                { target: 'health', value: 70, desc: '保持健康', reward: { health: 5, mood: 3 } },
+                { target: 'discipline', value: 35 + week * 5, desc: '提升自律', reward: { discipline: 5, skills: 2 } }
+            ];
+            const third = thirdGoals[Math.floor(Math.random() * thirdGoals.length)];
+            goals.push({
+                id: `week_${week}_${third.target}`,
+                description: third.desc,
+                target: third.target,
+                value: third.value,
+                reward: third.reward
+            });
+
+            return goals;
+        }
+
+        function checkGoals() {
+            const completed = [];
+            STATE.currentGoals.forEach(goal => {
+                if (!goal.completed && STATE.stats[goal.target] >= goal.value) {
+                    goal.completed = true;
+                    completed.push(goal);
+                    // 应用奖励
+                    applyEffects(goal.reward);
+                    addLog(`🎯 完成目标: ${goal.description}！`);
+                }
+            });
+            return completed;
+        }
+
+        // ==================== 成就系统 ====================
+        function trackBehavior(option) {
+            // 检测早起行为
+            if (option.text.includes('早起') || option.text.includes('晨练') || option.text.includes('晨间')) {
+                STATE.behaviors.earlyWakeStreak++;
+                checkAchievement('early_bird');
+            } else if (option.text.includes('睡') || option.text.includes('懒')) {
+                STATE.behaviors.earlyWakeStreak = 0;
+                STATE.behaviors.lazyDays++;
+                STATE.behaviors.lazyStreak++;
+                if (STATE.behaviors.lazyStreak >= 14) {
+                    unlockAchievement('slacker_legend');
+                }
+            } else {
+                STATE.behaviors.lazyStreak = 0;
+            }
+
+            // 检测运动行为
+            if (option.text.includes('运动') || option.text.includes('健身') || option.text.includes('跑步') || option.text.includes('瑜伽')) {
+                STATE.behaviors.totalExercise++;
+                checkAchievement('exercise_master');
+            }
+
+            // 记录最低社交值
+            if (STATE.stats.social < STATE.behaviors.socialLowest) {
+                STATE.behaviors.socialLowest = STATE.stats.social;
+            }
+
+            // 检查家庭和睦天数（每日消耗中也会检查）
+            if (STATE.stats.family >= 70) {
+                STATE.behaviors.familyHighDays++;
+                checkAchievement('family_harmony');
+            }
+
+            // 检查进度型成就
+            checkAchievement('self_learner');
+            checkAchievement('money_doubler');
+            checkAchievement('social_recovery');
+        }
+
+        function checkAchievement(achievementId) {
+            if (STATE.unlockedAchievements.includes(achievementId)) return;
+
+            const achievement = ACHIEVEMENTS[achievementId];
+            if (achievement && achievement.condition) {
+                let unlocked = false;
+
+                // 支持两种条件签名
+                if (achievement.condition.length === 1) {
+                    unlocked = achievement.condition(STATE);
+                } else {
+                    unlocked = achievement.condition(STATE, STATE.behaviors);
+                }
+
+                if (unlocked) {
+                    unlockAchievement(achievementId);
+                }
+            }
+        }
+
+        function unlockAchievement(achievementId) {
+            if (STATE.unlockedAchievements.includes(achievementId)) return;
+
+            STATE.unlockedAchievements.push(achievementId);
+            const achievement = ACHIEVEMENTS[achievementId];
+
+            showAchievementPopup(achievement);
+            addLog(`🏆 解锁成就: ${achievement.name}！`);
+            updateAchievementList();
+        }
+
+        function checkAchievements() {
+            const newAchievements = [];
+
+            for (const [key, achievement] of Object.entries(ACHIEVEMENTS)) {
+                if (!STATE.unlockedAchievements.includes(key)) {
+                    let unlocked = false;
+
+                    // 支持两种条件签名
+                    if (achievement.condition.length === 1) {
+                        unlocked = achievement.condition(STATE);
+                    } else {
+                        unlocked = achievement.condition(STATE, STATE.behaviors);
+                    }
+
+                    if (unlocked) {
+                        unlockAchievement(key);
+                        newAchievements.push(achievement);
+                    }
+                }
+            }
+
+            return newAchievements;
+        }
+
+        function showAchievementPopup(achievement) {
+            const popup = document.getElementById('achievement-popup');
+            document.getElementById('achievement-popup-title').textContent = achievement.name;
+            document.getElementById('achievement-popup-desc').textContent = achievement.desc;
+            popup.style.display = 'block';
+
+            setTimeout(() => {
+                popup.style.display = 'none';
+            }, 3000);
+        }
+
+        function updateAchievementList() {
+            const list = document.getElementById('achievement-list');
+            list.innerHTML = '';
+
+            for (const [key, achievement] of Object.entries(ACHIEVEMENTS)) {
+                // 跳过隐藏成就（除非已解锁）
+                if (achievement.hidden && !STATE.unlockedAchievements.includes(key)) {
+                    continue;
+                }
+
+                const unlocked = STATE.unlockedAchievements.includes(key);
+                const item = document.createElement('div');
+                item.className = `achievement-item ${unlocked ? 'unlocked' : ''}`;
+                item.innerHTML = `
+                    <span class="achievement-icon">${unlocked ? achievement.icon : '❓'}</span>
+                    <span class="achievement-text">${achievement.name}</span>
+                `;
+                list.appendChild(item);
+            }
+        }
+
+        function updateGoalTracker() {
+            const tracker = document.getElementById('goal-tracker');
+            tracker.innerHTML = '';
+
+            STATE.currentGoals.forEach(goal => {
+                const current = STATE.stats[goal.target];
+                const progress = Math.min(100, (current / goal.value) * 100);
+
+                const item = document.createElement('div');
+                item.className = 'goal-item';
+                item.innerHTML = `
+                    <span style="font-size: 0.7rem; flex: 1;">${goal.description}</span>
+                    <div class="goal-progress">
+                        <div class="goal-progress-bar" style="width: ${progress}%"></div>
+                    </div>
+                    <span style="font-size: 0.7rem;">${current}/${goal.value}</span>
+                `;
+                tracker.appendChild(item);
+            });
+        }
+
+        // ==================== 工具函数 ====================
+        function randomInRange(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function getStage() {
+            const days = STATE.time.totalDays;
+            if (days < 7) return '🌱 新手期';
+            if (days < 30) return '📚 适应期';
+            if (days < 90) return '💪 成长期';
+            if (days < 180) return '🎯 发展期';
+            if (days < 365) return '🚀 蜕变期';
+            return '👑 长期生存';
+        }
+
+        function getFormattedTime() {
+            const t = STATE.time;
+            return `第${t.year}年 ${t.month}月 ${t.day}日`;
+        }
+
+        function formatEffects(effects) {
+            const parts = [];
+            for (const [key, value] of Object.entries(effects)) {
+                const config = CONFIG.stats[key];
+                const name = config ? config.name : key;
+                if (typeof value === 'number') {
+                    const sign = value >= 0 ? '+' : '';
+                    parts.push(`${name}${sign}${value}`);
+                } else if (typeof value === 'string' && value.includes('random')) {
+                    parts.push(`${name}(随机)`);
+                }
+            }
+            return parts.join(' ');
+        }
+
+        function applyEffects(effects) {
+            const changes = [];
+            for (const [key, value] of Object.entries(effects)) {
+                if (key in STATE.stats) {
+                    const config = CONFIG.stats[key];
+                    let delta = value;
+
+                    // 处理随机数值
+                    if (typeof value === 'string' && value.includes('random')) {
+                        const match = value.match(/random\(([^,]+),\s*([^)]+)\)/);
+                        if (match) {
+                            delta = randomInRange(parseInt(match[1]), parseInt(match[2]));
+                        }
+                    }
+
+                    if (typeof delta === 'number') {
+                        const max = config ? config.max : 100;
+                        const old = STATE.stats[key];
+                        // 只限制最大值，允许临时低于min（用于触发失败条件）
+                        STATE.stats[key] = Math.min(max, STATE.stats[key] + delta);
+                        changes.push({ stat: key, old, new: STATE.stats[key], delta });
+                    }
+                }
+            }
+            return changes;
+        }
+
+        // 将数值限制到配置范围内的辅助函数
+        function clampStatsToMin() {
+            for (const [key, config] of Object.entries(CONFIG.stats)) {
+                if (STATE.stats[key] < config.min) {
+                    STATE.stats[key] = config.min;
+                }
+                if (STATE.stats[key] > config.max) {
+                    STATE.stats[key] = config.max;
+                }
+            }
+        }
+
+        // ==================== 事件数据（增强版）====================
+        const EVENTS = {
+            // 初始事件
+            initial: {
+                id: 'initial',
+                title: '🏠 新的开始',
+                description: '你刚刚失业，拿着遣散费回到家。看着空荡荡的房间，你决定从今天开始重新规划人生。这是你作为"家里蹲"的第一天，你打算怎么度过？',
+                options: [
+                    { text: '📋 制定详细计划', effects: { discipline: 8, skills: 3, mood: -3 }, risk: 'low' },
+                    { text: '😌 先放松几天', effects: { mood: 8, discipline: -5, stress: -8 }, risk: 'low' },
+                    { text: '💼 立即找工作', effects: { skills: 5, stress: 8, mood: -5 }, risk: 'low' },
+                    { text: '🎲 疯狂一把', effects: { mood: 12, discipline: -8, health: -5 }, risk: 'high' }
+                ]
+            },
+
+            // ==================== 日常事件 ====================
+            daily: [
+                // 晨间例行
+                {
+                    id: 'morning_routine',
+                    title: '☀️ 晨间例行',
+                    description: '早晨的阳光透过窗帘照进房间，又是新的一天。',
+                    options: [
+                        { text: '🏃 早起晨练', effects: { health: 10, discipline: 6, mood: 3 }, risk: 'low' },
+                        { text: '😴 睡到自然醒', effects: { mood: 6, discipline: -4, health: -3 }, risk: 'low' },
+                        { text: '💻 立即工作', effects: { skills: 6, stress: 6, mood: -3 }, risk: 'low' },
+                        { text: '⚡ 极限晨练', effects: { health: 18, discipline: 10, stress: 8, mood: -5 }, risk: 'high' }
+                    ]
+                },
+
+                // 学习技能（增强版）
+                {
+                    id: 'study_skills',
+                    title: '📚 技能学习',
+                    description: '你决定学习一些新技能来提升自己。',
+                    options: [
+                        { text: '💻 学编程', effects: { skills: 12, stress: 8, money: -300 }, risk: 'low' },
+                        { text: '🎨 学设计', effects: { skills: 10, mood: 5, money: -300 }, risk: 'low' },
+                        { text: '🗣️ 学外语', effects: { skills: 8, discipline: 5, money: -200 }, risk: 'low' },
+                        { text: '🚀 高强度学习', effects: { skills: 20, stress: 15, money: -500, health: -5 }, risk: 'high' },
+                        { text: '😴 休息娱乐', effects: { mood: 6, discipline: -3 }, risk: 'low' }
+                    ]
+                },
+
+                // 找工作相关
+                {
+                    id: 'job_hunting',
+                    title: '💼 投递简历',
+                    description: '你打开招聘网站，开始浏览工作机会。',
+                    options: [
+                        { text: '🔍 精挑细选', effects: { skills: 5, stress: 4, discipline: 2 }, risk: 'low' },
+                        { text: '📮 海投模式', effects: { stress: 8, skills: 2, mood: -3 }, risk: 'low' },
+                        { text: '📝 修改简历', effects: { skills: 8, discipline: 4, stress: 3 }, risk: 'low' },
+                        { text: '🎯 疯狂投递', effects: { skills: 15, stress: 12, mood: -8, social: -3 }, risk: 'high' },
+                        { text: '😔 今天休息', effects: { mood: 3, discipline: -5, skills: -3 }, risk: 'low' },
+                        { text: '😤 放弃求职', effects: { mood: -8, discipline: -10, stress: 5 }, risk: 'high' }
+                    ]
+                },
+
+                // 运动（增强版）
+                {
+                    id: 'exercise',
+                    title: '🏃 运动时间',
+                    description: '你感觉身体有些僵硬，需要活动一下。',
+                    options: [
+                        { text: '🏠 在家健身', effects: { health: 12, discipline: 5, mood: 3 }, risk: 'low' },
+                        { text: '🌳 出门跑步', effects: { health: 15, social: 4, stress: -4 }, risk: 'low' },
+                        { text: '🧘 瑜伽冥想', effects: { health: 8, mood: 8, stress: -8, discipline: 3 }, risk: 'low' },
+                        { text: '⚡ 极限训练', effects: { health: 25, discipline: 12, stress: 10, mood: -5 }, risk: 'high' },
+                        { text: '🛋️ 算了休息', effects: { health: -3, discipline: -3 }, risk: 'low' }
+                    ]
+                },
+
+                // 社交媒体
+                {
+                    id: 'social_media',
+                    title: '📱 刷手机',
+                    description: '你拿起手机刷起了社交媒体，看到朋友们都在晒生活。',
+                    options: [
+                        { text: '💬 积极互动', effects: { social: 6, stress: 4, mood: -3 }, risk: 'low' },
+                        { text: '👍 默默点赞', effects: { social: 3, stress: 2 }, risk: 'low' },
+                        { text: '🔕 关闭手机', effects: { mood: 5, discipline: 4, stress: -4 }, risk: 'low' },
+                        { text: '✨ 发条动态', effects: { reputation: 8, social: 3, stress: 3 }, risk: 'medium' },
+                        { text: '😤 嫉妒对比', effects: { mood: -15, stress: 12, discipline: -5 }, risk: 'high' }
+                    ]
+                },
+
+                // 吃饭
+                {
+                    id: 'meal_time',
+                    title: '🍽️ 饭点到了',
+                    description: '肚子咕咕叫，该解决吃饭问题了。',
+                    options: [
+                        { text: '👩‍🍳 自己做', effects: { health: 10, discipline: 4, money: -40 }, risk: 'low' },
+                        { text: '🥡 点外卖', effects: { health: -4, mood: 6, money: -50 }, risk: 'low' },
+                        { text: '🍜 吃泡面', effects: { health: -10, money: -10, discipline: -3 }, risk: 'low' },
+                        { text: '⏰ 不吃了', effects: { health: -8, discipline: 3, stress: 5 }, risk: 'low' },
+                        { text: '😤 暴饮暴食', effects: { health: -12, mood: -5, money: -100, stress: 8 }, risk: 'high' }
+                    ]
+                },
+
+                // 深夜时光
+                {
+                    id: 'late_night',
+                    title: '🌙 深夜',
+                    description: '夜深了，你还不想睡觉。',
+                    options: [
+                        { text: '🎮 熬夜打游戏', effects: { mood: 10, health: -8, discipline: -5 }, risk: 'low' },
+                        { text: '🎬 看电影追剧', effects: { mood: 6, stress: -4, discipline: -2 }, risk: 'low' },
+                        { text: '📖 学习充电', effects: { skills: 8, stress: 4, health: -3 }, risk: 'low' },
+                        { text: '💤 去睡觉', effects: { health: 6, discipline: 4, stress: -2 }, risk: 'low' },
+                        { text: '🚀 通宵学习', effects: { skills: 15, stress: 12, health: -10, discipline: 6 }, risk: 'high' }
+                    ]
+                },
+
+                // 自我提升
+                {
+                    id: 'self_improvement',
+                    title: '📈 自我提升',
+                    description: '你觉得需要提升一下自己。',
+                    options: [
+                        { text: '📖 阅读书籍', effects: { skills: 6, discipline: 4, mood: 3 }, risk: 'low' },
+                        { text: '🎥 看在线课程', effects: { skills: 10, stress: 4, money: -150 }, risk: 'low' },
+                        { text: '✍️ 练习写作', effects: { skills: 5, mood: 5, discipline: 3 }, risk: 'low' },
+                        { text: '😴 休息娱乐', effects: { mood: 4, discipline: -2 }, risk: 'low' }
+                    ]
+                },
+
+                // 整理房间
+                {
+                    id: 'clean_room',
+                    title: '🧹 房间乱了',
+                    description: '你的房间已经很久没有整理了，东西堆得到处都是。',
+                    options: [
+                        { text: '✨ 彻底大扫除', effects: { discipline: 10, mood: 6, health: 3 }, risk: 'low' },
+                        { text: '🧹 简单整理', effects: { discipline: 5, mood: 3 }, risk: 'low' },
+                        { text: '😌 明天再说', effects: { mood: 2, discipline: -4 }, risk: 'low' }
+                    ]
+                },
+
+                // 兼职工作（变化奖励）
+                {
+                    id: 'part_time',
+                    title: '💼 兼职机会',
+                    description: '你看到一个线上兼职的机会，可以做一些简单的任务赚钱。',
+                    options: [
+                        { text: '💪 认真工作', effects: { money: 'random(400, 800)', skills: 5, stress: 6 }, risk: 'low' },
+                        { text: '😴 随便做做', effects: { money: 'random(150, 300)', stress: 3 }, risk: 'low' },
+                        { text: '🙅 不感兴趣', effects: { mood: -2 }, risk: 'low' },
+                        { text: '🔥 全力冲刺', effects: { money: 'random(800, 1500)', skills: 8, stress: 12, health: -5 }, risk: 'high' }
+                    ]
+                },
+
+                // 娱乐活动
+                {
+                    id: 'entertainment',
+                    title: '🎮 娱乐时间',
+                    description: '你感觉有点无聊，想找点娱乐活动。',
+                    options: [
+                        { text: '🎮 玩游戏', effects: { mood: 10, discipline: -4, health: -3 }, risk: 'low' },
+                        { text: '📺 看直播', effects: { mood: 6, social: 3, money: -60 }, risk: 'low' },
+                        { text: '🎵 听音乐', effects: { mood: 7, stress: -4 }, risk: 'low' },
+                        { text: '🎨 画画创作', effects: { skills: 5, mood: 6, stress: -2 }, risk: 'low' },
+                        { text: '🎲 通宵游戏', effects: { mood: 15, health: -12, discipline: -8, stress: -3 }, risk: 'high' }
+                    ]
+                },
+
+                // 社交活动
+                {
+                    id: 'social_activity',
+                    title: '👥 社交邀请',
+                    description: '有人邀请你参加活动。',
+                    options: [
+                        { text: '🎉 积极参加', effects: { social: 12, mood: 6, money: -120 }, risk: 'low' },
+                        { text: '😕 婉言拒绝', effects: { discipline: 3, mood: -2 }, risk: 'low' },
+                        { text: '💬 线上参与', effects: { social: 5, stress: 2 }, risk: 'low' },
+                        { text: '🎭 社交达人', effects: { social: 20, mood: 10, money: -200, stress: 5 }, risk: 'high' }
+                    ]
+                }
+            ],
+
+            // ==================== 随机事件 ====================
+            random: [
+                // 家庭相关
+                {
+                    id: 'parents_call',
+                    title: '📞 父母来电',
+                    description: '妈妈打来电话："最近怎么样啊？工作找得怎么样了？"',
+                    options: [
+                        { text: '💬 如实相告', effects: { family: 10, stress: 6, mood: -3 }, risk: 'low' },
+                        { text: '😊 报喜不报忧', effects: { family: 4, stress: 3 }, risk: 'low' },
+                        { text: '😕 敷衍了事', effects: { family: -6, mood: -3 }, risk: 'low' },
+                        { text: '📵 挂断电话', effects: { family: -12, mood: 3, stress: -3 }, risk: 'high' }
+                    ]
+                },
+
+                {
+                    id: 'parents_visit',
+                    title: '🏠 父母要来',
+                    description: '妈妈说这周末要来看看你，顺便带点好吃的。',
+                    options: [
+                        { text: '🎉 热情欢迎', effects: { family: 12, mood: 6, discipline: 4, money: -100 }, risk: 'low' },
+                        { text: '😰 有点紧张', effects: { family: 6, stress: 8 }, risk: 'low' },
+                        { text: '🚫 找理由推脱', effects: { family: -10, stress: -3 }, risk: 'medium' }
+                    ]
+                },
+
+                {
+                    id: 'family_pressure',
+                    title: '👨‍👩‍👧‍👦 亲戚询问',
+                    description: '家庭群里，亲戚们开始问你的工作情况，气氛有点尴尬。',
+                    options: [
+                        { text: '😊 正面回应', effects: { family: 3, stress: 6, discipline: 3 }, risk: 'low' },
+                        { text: '🔄 转移话题', effects: { stress: 3, mood: -3 }, risk: 'low' },
+                        { text: '🚪 退群', effects: { family: -8, stress: -4, mood: 3 }, risk: 'high' }
+                    ]
+                },
+
+                // 朋友相关
+                {
+                    id: 'friend_gather',
+                    title: '🎉 同学聚会',
+                    description: '大学同学在群里组织聚会，大家都很想去。',
+                    options: [
+                        { text: '🎊 参加聚会', effects: { social: 15, mood: 8, money: -250, stress: -4 }, risk: 'low' },
+                        { text: '🙅 婉言拒绝', effects: { social: -4, discipline: 3 }, risk: 'low' },
+                        { text: '💻 线上参与', effects: { social: 6, money: -50 }, risk: 'low' },
+                        { text: '🌟 社交明星', effects: { social: 25, mood: 12, money: -400, stress: -6 }, risk: 'high' }
+                    ]
+                },
+
+                {
+                    id: 'friend_confide',
+                    title: '💬 朋友倾诉',
+                    description: '一个朋友向你倾诉他的烦恼，希望得到你的安慰。',
+                    options: [
+                        { text: '👂 认真倾听', effects: { social: 8, mood: 5, stress: 3 }, risk: 'low' },
+                        { text: '💡 给建议', effects: { skills: 4, social: 5 }, risk: 'low' },
+                        { text: '😔 太累了改天', effects: { social: -5, mood: 2, stress: -2 }, risk: 'low' },
+                        { text: '🤝 深入交流', effects: { social: 12, mood: 8, stress: 5, skills: 3 }, risk: 'high' }
+                    ]
+                },
+
+                // 工作相关
+                {
+                    id: 'interview_invite',
+                    title: '📧 面试邀请',
+                    description: '你收到一封面试邀请邮件！是之前投递的一家公司。',
+                    category: 'job',
+                    condition: (s) => s.jobSearch.stage === 'none' || s.jobSearch.stage === 'rejected',
+                    options: [
+                        { text: '📚 精心准备', effects: { skills: 8, stress: 12, money: -300 }, risk: 'low', special: 'interview_attend' },
+                        { text: '📝 随意准备', effects: { skills: 3, stress: 6 }, risk: 'low', special: 'interview_attend' },
+                        { text: '😴 不准备', effects: { skills: 1, stress: 3, mood: -2 }, risk: 'low', special: 'interview_attend' },
+                        { text: '🔥 疯狂准备', effects: { skills: 15, stress: 20, money: -500, health: -8 }, risk: 'high', special: 'interview_attend' },
+                        { text: '🚫 拒绝面试', effects: { mood: -5, discipline: -5 }, risk: 'low', special: 'interview_skip' }
+                    ]
+                },
+
+                {
+                    id: 'rejection_letter',
+                    title: '📨 拒信',
+                    description: '你收到一封拒信："很遗憾，我们选择了其他候选人..."',
+                    category: 'job',
+                    condition: (s) => s.jobSearch.stage === 'waiting',
+                    options: [
+                        { text: '😊 调整心态', effects: { mood: 3, discipline: 3 }, risk: 'low', special: 'job_reject' },
+                        { text: '💪 继续努力', effects: { skills: 4, stress: 8, mood: -5 }, risk: 'low', special: 'job_reject' },
+                        { text: '😢 感到沮丧', effects: { mood: -15, stress: 8, health: -3 }, risk: 'high', special: 'job_reject' },
+                        { text: '🎯 反思总结', effects: { skills: 6, discipline: 5, stress: 4 }, risk: 'low', special: 'job_reject' }
+                    ]
+                },
+
+                {
+                    id: 'job_offer',
+                    title: '💼 录用通知',
+                    description: '恭喜！一家公司录用了你！薪资比预期低一些，但也是个机会。',
+                    category: 'job',
+                    condition: (s) => s.jobSearch.stage === 'waiting',
+                    options: [
+                        { text: '✅ 接受offer', effects: { money: 3000, skills: 5, stress: 10, discipline: 5 }, risk: 'low', special: 'job_offer_accept' },
+                        { text: '🤔 继续看看', effects: { skills: 2, mood: -2 }, risk: 'low' },
+                        { text: '🚫 拒绝offer', effects: { mood: -3, discipline: 3 }, risk: 'low', special: 'job_offer_reject' }
+                    ]
+                },
+
+                {
+                    id: 'freelance_opp',
+                    title: '💻 兼职项目',
+                    description: '有人在网上发布了兼职项目，似乎适合你。',
+                    category: 'job',
+                    options: [
+                        { text: '💪 接下项目', effects: { money: 'random(800, 1500)', skills: 8, stress: 10 }, risk: 'low' },
+                        { text: '🔍 询问详情', effects: { social: 4, skills: 3 }, risk: 'low' },
+                        { text: '🙅 没兴趣', effects: { discipline: -2 }, risk: 'low' },
+                        { text: '🔥 挑战高难度', effects: { money: 'random(-500, 3000)', skills: 12, stress: 20, health: -8 }, risk: 'high' }
+                    ]
+                },
+
+                // 健康相关
+                {
+                    id: 'feeling_unwell',
+                    title: '🤒 身体不适',
+                    description: '你感觉身体不太舒服，可能是最近太累了。',
+                    options: [
+                        { text: '🏥 去医院', effects: { health: 15, money: -500, stress: 3 }, risk: 'low' },
+                        { text: '🛌 在家休息', effects: { health: 8, discipline: -3 }, risk: 'low' },
+                        { text: '😤 硬扛过去', effects: { health: -12, stress: 4, mood: -4 }, risk: 'high' },
+                        { text: '💊 吃点药', effects: { health: 6, money: -80 }, risk: 'low' }
+                    ]
+                },
+
+                {
+                    id: 'insomnia',
+                    title: '😵 失眠',
+                    description: '凌晨三点，你还在床上翻来覆去睡不着。',
+                    options: [
+                        { text: '📖 起床做事', effects: { skills: 5, health: -5, stress: -3 }, risk: 'low' },
+                        { text: '🧘 数羊冥想', effects: { health: 3, stress: -5, discipline: 2 }, risk: 'low' },
+                        { text: '📱 刷手机', effects: { health: -4, mood: 3, stress: 2 }, risk: 'low' },
+                        { text: '😴 继续躺着', effects: { health: -3, stress: 5 }, risk: 'low' }
+                    ]
+                },
+
+                // 创作相关
+                {
+                    id: 'creative_idea',
+                    title: '💡 创意灵感',
+                    description: '突然来了灵感！你有个不错的想法。',
+                    options: [
+                        { text: '📝 立即记录', effects: { skills: 8, mood: 5, discipline: 3 }, risk: 'low' },
+                        { text: '🚀 开始实施', effects: { skills: 15, discipline: 10, stress: 8 }, risk: 'high' },
+                        { text: '😌 先放着', effects: { mood: 2, discipline: -2 }, risk: 'low' },
+                        { text: '👥 跟朋友说', effects: { social: 5, mood: 4 }, risk: 'low' }
+                    ]
+                },
+
+                // 金钱相关
+                {
+                    id: 'money_low',
+                    title: '💸 存款告急',
+                    description: '你看了看银行卡，存款快不够花了...',
+                    options: [
+                        { text: '💼 找兼职', effects: { money: 'random(600, 1000)', stress: 6, skills: 3 }, risk: 'low' },
+                        { text: '🏠 向家人借', effects: { money: 3000, family: -10 }, risk: 'medium' },
+                        { text: '✂️ 削减开支', effects: { mood: -4, discipline: 5 }, risk: 'low' },
+                        { text: '🎲 投资理财', effects: { money: -800, skills: 8, stress: 6 }, risk: 'high' }
+                    ]
+                },
+
+                {
+                    id: 'shopping_impulse',
+                    title: '🛒 购物冲动',
+                    description: '你看到想买的东西在打折，心动了！',
+                    options: [
+                        { text: '🛒 买买买', effects: { mood: 12, money: -800, discipline: -4 }, risk: 'low' },
+                        { text: '🤔 理性消费', effects: { discipline: 6, mood: -3 }, risk: 'low' },
+                        { text: '🛒 加入购物车', effects: { stress: 2, mood: 1 }, risk: 'low' },
+                        { text: '🙅 忍住不买', effects: { discipline: 4, mood: -4 }, risk: 'low' }
+                    ]
+                },
+
+                // 特殊事件
+                {
+                    id: 'stray_cat',
+                    title: '🐱 流浪猫',
+                    description: '你在楼下发现一只流浪猫，看起来很可怜。',
+                    options: [
+                        { text: '🏠 收养它', effects: { mood: 12, money: -500, discipline: 5 }, risk: 'low', special: 'adopt_cat' },
+                        { text: '🍖️ 喂食物', effects: { mood: 6, money: -50 }, risk: 'low' },
+                        { text: '📸 拍照片', effects: { mood: 4, reputation: 3 }, risk: 'low' },
+                        { text: '😔 离开', effects: { mood: -3 }, risk: 'low' }
+                    ]
+                },
+
+                {
+                    id: 'online_dating',
+                    title: '❤️ 网恋机会',
+                    description: '你在交友软件上匹配到了一个人，看起来很聊得来。',
+                    options: [
+                        { text: '💬 深入聊天', effects: { social: 8, mood: 8, stress: 4 }, risk: 'low', special: 'dating_start' },
+                        { text: '🤔 保持距离', effects: { social: 3, mood: 3 }, risk: 'low' },
+                        { text: '🚫 不感兴趣', effects: { mood: -2 }, risk: 'low' },
+                        { text: '🔥 全力追求', effects: { social: 15, mood: 12, stress: 10, money: -300 }, risk: 'high', special: 'dating_heavy' }
+                    ]
+                },
+
+                {
+                    id: 'startup_idea',
+                    title: '🚀 创业想法',
+                    description: '你突然有了一个创业想法！这可能是个机会...',
+                    options: [
+                        { text: '📝 写商业计划', effects: { skills: 10, discipline: 8, stress: 6 }, risk: 'low', special: 'startup_plan' },
+                        { text: '💭 先研究市场', effects: { skills: 6, stress: 3 }, risk: 'low' },
+                        { text: '👥 找合伙人', effects: { social: 8, skills: 4, money: -200 }, risk: 'low', special: 'startup_team' },
+                        { text: '🔥 全力投入', effects: { skills: 20, discipline: 15, stress: 15, money: -2000 }, risk: 'high', special: 'startup_allin' }
+                    ]
+                },
+
+                // 心理相关
+                {
+                    id: 'existential_crisis',
+                    title: '🤔 人生迷茫',
+                    description: '你开始思考：我到底想要什么？人生的意义是什么？',
+                    options: [
+                        { text: '🧘 深入思考', effects: { skills: 8, discipline: 6, mood: -3 }, risk: 'low' },
+                        { text: '🚀 寻找答案', effects: { skills: 12, stress: 6 }, risk: 'medium' },
+                        { text: '😌 放下烦恼', effects: { mood: 8, stress: -6 }, risk: 'low' },
+                        { text: '😰 陷入焦虑', effects: { mood: -12, stress: 10 }, risk: 'high' }
+                    ]
+                },
+
+                {
+                    id: 'loneliness',
+                    title: '😔 孤独感',
+                    description: '深夜，强烈的孤独感袭来，你感觉与世界隔绝。',
+                    options: [
+                        { text: '📱 联系朋友', effects: { social: 8, mood: 6, stress: -3 }, risk: 'low' },
+                        { text: '💬 网上聊天', effects: { social: 4, mood: 3 }, risk: 'low' },
+                        { text: '🧘 享受独处', effects: { mood: 6, discipline: 3 }, risk: 'low' },
+                        { text: '😢 沉溺负面', effects: { mood: -10, stress: 8 }, risk: 'high' }
+                    ]
+                },
+
+                // 积极事件
+                {
+                    id: 'good_news',
+                    title: '🎉 好消息',
+                    description: '你收到了一个好消息！',
+                    options: [
+                        { text: '🎊 庆祝一下', effects: { mood: 12, money: -300, social: 4 }, risk: 'low' },
+                        { text: '📢 分享喜悦', effects: { social: 8, mood: 10 }, risk: 'low' },
+                        { text: '😊 保持冷静', effects: { discipline: 6, mood: 6 }, risk: 'low' },
+                        { text: '🎉 大肆庆祝', effects: { mood: 20, money: -600, social: 8, discipline: -4 }, risk: 'high' }
+                    ]
+                },
+
+                {
+                    id: 'help_others',
+                    title: '🤝 帮助他人',
+                    description: '你在网上看到有人需要帮助，觉得自己可以出份力。',
+                    options: [
+                        { text: '❤️ 热心帮助', effects: { reputation: 12, mood: 8, social: 6 }, risk: 'low' },
+                        { text: '💡 提供建议', effects: { skills: 4, reputation: 6 }, risk: 'low' },
+                        { text: '📢 转发扩散', effects: { reputation: 4, social: 3 }, risk: 'low' },
+                        { text: '🙅 算了吧', effects: { mood: -2 }, risk: 'low' }
+                    ]
+                },
+
+                // ========== 新增负面事件 ==========
+                {
+                    id: 'scammed',
+                    title: '😱 遭遇诈骗',
+                    description: '你在网上看到一个"轻松赚钱"的机会，结果被骗了...',
+                    options: [
+                        { text: '😭 自认倒霉', effects: { money: -2000, mood: -15, stress: 12 }, risk: 'low' },
+                        { text: '🚨 报警', effects: { money: -500, stress: 8, discipline: 3 }, risk: 'low' },
+                        { text: '😤 追讨', effects: { money: -1000, stress: 15, mood: -8 }, risk: 'high' }
+                    ]
+                },
+
+                {
+                    id: 'computer_crash',
+                    title: '💥 电脑坏了',
+                    description: '你的电脑突然坏了！重要数据都在里面...',
+                    options: [
+                        { text: '🔧 送去维修', effects: { money: -1500, stress: 10, mood: -8 }, risk: 'low' },
+                        { text: '🖥️ 买新的', effects: { money: -5000, stress: 5, mood: 5 }, risk: 'low' },
+                        { text: '😱 先用手机', effects: { skills: -8, discipline: -5, stress: 15 }, risk: 'high' },
+                        { text: '🔨 自己修', effects: { money: -200, skills: 8, stress: 20, health: -5 }, risk: 'high' }
+                    ]
+                },
+
+                {
+                    id: 'rent_increase',
+                    title: '📈 房租上涨',
+                    description: '房东通知你下个月要涨房租了...',
+                    options: [
+                        { text: '😤 接受涨价', effects: { money: -1000, mood: -10, stress: 8 }, risk: 'low' },
+                        { text: '🏠 搬家', effects: { money: -3000, stress: 15, mood: -5 }, risk: 'low' },
+                        { text: '💬 交涉', effects: { stress: 12, social: 5 }, risk: 'medium' },
+                        { text: '🚫 拒绝搬家', effects: { family: -15, mood: -12, stress: 10 }, risk: 'high' }
+                    ]
+                },
+
+                {
+                    id: 'internet_outage',
+                    title: '📡 断网了',
+                    description: '家里突然断网了，没有网络你感觉与世界隔绝...',
+                    options: [
+                        { text: '📞 报修', effects: { money: -100, stress: 8, mood: -5 }, risk: 'low' },
+                        { text: '😴 睡觉', effects: { health: 3, discipline: -8, skills: -3 }, risk: 'low' },
+                        { text: '📚 看书', effects: { skills: 5, mood: -3, stress: -2 }, risk: 'low' },
+                        { text: '😤 暴躁等待', effects: { mood: -12, stress: 15, health: -3 }, risk: 'high' }
+                    ]
+                },
+
+                {
+                    id: 'sick_days',
+                    title: '🤒 病倒了',
+                    description: '你生病了，在床上躺了好几天，什么都做不了...',
+                    options: [
+                        { text: '🏥 去医院', effects: { health: 10, money: -800, stress: 10 }, risk: 'low' },
+                        { text: '🛌 躺着恢复', effects: { health: 5, discipline: -10, skills: -8, mood: -10 }, risk: 'low' },
+                        { text: '💊 自己吃药', effects: { health: 3, money: -200, stress: 5 }, risk: 'medium' },
+                        { text: '😤 硬扛', effects: { health: -20, mood: -8, stress: 8 }, risk: 'high' }
+                    ]
+                },
+
+                {
+                    id: 'neighbor_noise',
+                    title: '🔊 邻居噪音',
+                    description: '邻居装修/聚会噪音很大，你无法集中注意力...',
+                    options: [
+                        { text: '�忍忍算了', effects: { mood: -8, stress: 10, discipline: -3 }, risk: 'low' },
+                        { text: '🚪 去沟通', effects: { social: 5, stress: 8, mood: -3 }, risk: 'low' },
+                        { text: '📞 投诉', effects: { social: -8, stress: 12, family: -5 }, risk: 'medium' },
+                        { text: '😤 大吵一架', effects: { social: -15, mood: -10, stress: 20, family: -8 }, risk: 'high' }
+                    ]
+                },
+
+                {
+                    id: 'online_fight',
+                    title: '💬 网上吵架',
+                    description: '你在网上和陌生人吵了起来，越吵越凶...',
+                    options: [
+                        { text: '🤐 及时止损', effects: { mood: -5, stress: 8, discipline: 3 }, risk: 'low' },
+                        { text: '👊 继续对线', effects: { mood: -10, stress: 15, reputation: -5 }, risk: 'low' },
+                        { text: '🤝 冷静和解', effects: { social: 3, mood: 5, discipline: 5 }, risk: 'low' },
+                        { text: '😤 破口大骂', effects: { mood: -15, stress: 25, reputation: -10, social: -8 }, risk: 'high' }
+                    ]
+                },
+
+                {
+                    id: 'food_poisoning',
+                    title: '🤮 食物中毒',
+                    description: '你吃的东西有问题，上吐下泻...',
+                    options: [
+                        { text: '🏥 去医院', effects: { health: 8, money: -600, stress: 12 }, risk: 'low' },
+                        { text: '💊 吃药休息', effects: { health: 3, money: -100, stress: 8, mood: -8 }, risk: 'low' },
+                        { text: '😴 忍着', effects: { health: -10, mood: -12, stress: 10 }, risk: 'high' }
+                    ]
+                },
+
+                {
+                    id: 'subscription_forget',
+                    title: '💸 忘记取消订阅',
+                    description: '你发现有个订阅服务一直在扣钱，已经好几个月了...',
+                    options: [
+                        { text: '😭 立即取消', effects: { money: -1500, mood: -10, discipline: 5 }, risk: 'low' },
+                        { text: '😤 投诉商家', effects: { money: -1000, stress: 15, social: 3 }, risk: 'low' },
+                        { text: '🤷 算了', effects: { money: -2000, discipline: -8, mood: -5 }, risk: 'low' }
+                    ]
+                },
+
+                {
+                    id: 'social_media_fomo',
+                    title: '📱 社交媒体焦虑',
+                    description: '刷着朋友圈，看到大家都在晒成功生活，你感到自卑和焦虑...',
+                    options: [
+                        { text: '📵 关闭手机', effects: { mood: 5, discipline: 5, stress: -5 }, risk: 'low' },
+                        { text: '😢 继续刷', effects: { mood: -15, stress: 10, health: -3 }, risk: 'low' },
+                        { text: '🧘 冥想放松', effects: { mood: 8, stress: -8, discipline: 3 }, risk: 'low' },
+                        { text: '😤 发抱怨贴', effects: { mood: -8, reputation: -5, stress: 12 }, risk: 'high' }
+                    ]
+                },
+
+                {
+                    id: 'procrastination_spiral',
+                    title: '😵 拖延症发作',
+                    description: '今天明明计划要做很多事，但你一直在拖延，什么都没做...',
+                    options: [
+                        { text: '💪 立即行动', effects: { discipline: 5, skills: 3, stress: 8 }, risk: 'low' },
+                        { text: '😴 继续拖延', effects: { discipline: -10, mood: -8, skills: -5 }, risk: 'low' },
+                        { text: '😤 自责', effects: { mood: -12, stress: 15, discipline: -5 }, risk: 'low' },
+                        { text: '🌀 彻底摆烂', effects: { discipline: -15, mood: -10, skills: -8, stress: -5 }, risk: 'high' }
+                    ]
+                },
+
+                {
+                    id: 'nightmare',
+                    title: '😱 噩梦惊醒',
+                    description: '半夜从噩梦中惊醒，浑身冷汗，久久无法入睡...',
+                    options: [
+                        { text: '🧘 深呼吸', effects: { stress: -5, mood: -3, discipline: 2 }, risk: 'low' },
+                        { text: '📱 刷手机', effects: { health: -4, stress: 3, mood: 2 }, risk: 'low' },
+                        { text: '😴 强迫入睡', effects: { health: -3, stress: 8 }, risk: 'low' },
+                        { text: '😱 惶恐不安', effects: { mood: -15, stress: 20, health: -5 }, risk: 'high' }
+                    ]
+                },
+
+                // ========== 新增情感共鸣事件 ==========
+
+                // 正向事件
+                {
+                    id: 'algorithm_video',
+                    title: '📱 算法推了个宝藏视频',
+                    description: '你漫无目的地刷着短视频，突然刷到一个讲「如何在家做副业」的视频，评论区全是真实案例，有人说三个月存了两万。',
+                    condition: (s) => s.time.totalDays <= 30,
+                    options: [
+                        { text: '📝 认真看完，手写了笔记', effects: { skills: 3, mood: 5, stress: 2 }, risk: 'low' },
+                        { text: '⭐ 收藏了，下次再看', effects: { mood: 2 }, risk: 'low' },
+                        { text: '🚫 关掉，感觉都是卖课的骗局', effects: { mood: -2, stress: -1 }, risk: 'low' }
+                    ]
+                },
+                {
+                    id: 'cooking_success',
+                    title: '🍖 做饭意外成功了',
+                    description: '你照着视频教程做了一道红烧肉，居然真的挺好吃。你拍了照发朋友圈，收到了18个赞，其中有一个是你爸。',
+                    condition: (s) => s.time.totalDays <= 30,
+                    options: [
+                        { text: '🍳 继续探索下一道菜', effects: { health: 5, discipline: 3, mood: 5 }, risk: 'low' },
+                        { text: '📱 发了个做饭教程，被人催更', effects: { reputation: 5, mood: 8, social: 3 }, risk: 'low' },
+                        { text: '😊 心满意足，今天值了', effects: { mood: 8, stress: -3 }, risk: 'low' }
+                    ]
+                },
+                {
+                    id: 'mom_visited_secretly',
+                    title: '🏠 妈妈悄悄来过了',
+                    description: '你没听到敲门声，打开门发现门口放着一袋水果和一盒你最爱吃的饼干，没有留字条。你知道是她来过了。',
+                    condition: (s) => s.time.totalDays <= 30 && !s.flags.momVisited,
+                    options: [
+                        { text: '💬 立刻给她发消息道谢', effects: { family: 8, mood: 6 }, risk: 'low', special: 'mom_visited' },
+                        { text: '🍪 吃了饼干，没有联系她', effects: { family: 2, mood: 4, health: 2 }, risk: 'low', special: 'mom_visited' },
+                        { text: '😢 心里有点酸，还是没联系', effects: { mood: -2, stress: 3, family: -1 }, risk: 'low', special: 'mom_visited' }
+                    ]
+                },
+                {
+                    id: 'colleague_referral',
+                    title: '💼 前同事偷偷帮你内推了',
+                    description: '你收到一封陌生HR的邮件，说是「XXX」推荐的，邀请你参加下周的面试。那个同事你们平时也没特别熟。',
+                    condition: (s) => s.time.totalDays > 14 && s.time.totalDays <= 90 && s.stats.social > 20,
+                    options: [
+                        { text: '🙏 感谢他，认真备考', effects: { skills: 5, stress: 5, social: 5 }, risk: 'low', special: 'accept_interview' },
+                        { text: '😔 婉拒了，感觉自己还没准备好', effects: { mood: -3, discipline: -2, stress: -2 }, risk: 'low' },
+                        { text: '😅 答应了，但不知道能不能行', effects: { stress: 8, mood: 3 }, risk: 'medium', special: 'accept_interview' }
+                    ]
+                },
+                {
+                    id: 'new_hobby_discovered',
+                    title: '☕ 发现了宝藏冷门爱好',
+                    description: '你无聊翻到一个关于「手冲咖啡」的视频，越看越入迷，花了两个小时研究，还下单了一套器具。',
+                    options: [
+                        { text: '🎯 认真学，把它做成副业方向', effects: { skills: 5, discipline: 3, mood: 5, money: -300 }, risk: 'low' },
+                        { text: '🎨 就当陶冶情操，买了器具', effects: { mood: 8, money: -500 }, risk: 'low' },
+                        { text: '😴 看完就忘了，器具没买', effects: { mood: 3 }, risk: 'low' }
+                    ]
+                },
+                {
+                    id: 'old_diary_found',
+                    title: '📔 翻出了多年前的日记',
+                    description: '整理房间时翻到了高中日记，里面的自己充满雄心壮志，还写着「三十岁前要创业」。你盯着那行字看了很久。',
+                    options: [
+                        { text: '😢 看完哭了，但感觉被激励了', effects: { mood: 5, discipline: 5, stress: -2 }, risk: 'low' },
+                        { text: '😊 翻了几页，笑了笑放回去', effects: { mood: 4 }, risk: 'low' },
+                        { text: '😞 感觉和当年的自己差太远', effects: { mood: -6, stress: 5 }, risk: 'medium' }
+                    ]
+                },
+                {
+                    id: 'old_friend_call',
+                    title: '📞 接到了老朋友的电话',
+                    description: '手机突然响起来，是几年没联系的老朋友，说「最近怎么样，约出来吃个饭？」你愣了一下，不确定要不要说实话。',
+                    condition: (s) => s.time.totalDays > 90,
+                    options: [
+                        { text: '💬 如实说了，他没有评判你', effects: { social: 8, mood: 6, stress: -3 }, risk: 'low' },
+                        { text: '🍜 说「还行，最近在调整」约了饭', effects: { social: 5, mood: 4, money: -150 }, risk: 'low' },
+                        { text: '🚫 撒了个谎说很忙，没约', effects: { social: -3, mood: -4, stress: 3 }, risk: 'medium' }
+                    ]
+                },
+                {
+                    id: 'freelance_gig',
+                    title: '💰 意外接到一个兼职',
+                    description: '在闲鱼上挂的一个技能帖，有人私信说有个小项目要做，问你有没有时间。报酬比你想象的高。',
+                    condition: (s) => s.time.totalDays > 30 && s.time.totalDays <= 90,
+                    options: [
+                        { text: '✔️ 接了，认真做完', effects: { money: 3000, skills: 5, stress: 5 }, risk: 'low' },
+                        { text: '🤝 砍价成功，接了一半', effects: { money: 1500, skills: 3, stress: 3 }, risk: 'low' },
+                        { text: '😑 觉得麻烦，拒绝了', effects: { mood: -3, discipline: -2 }, risk: 'low' }
+                    ]
+                },
+
+                // 负向事件
+                {
+                    id: 'classmate_success',
+                    title: '🚗 刷到大学同学的朋友圈',
+                    description: '他/她又晒新车了，配文是「努力就有回报」。你点了个赞，然后关掉手机，盯着天花板发了一会儿呆。',
+                    options: [
+                        { text: '👍 点个赞，真心祝他好', effects: { social: 2, mood: -5, stress: 3 }, risk: 'low' },
+                        { text: '🚫 屏蔽了他的朋友圈', effects: { mood: 3, social: -3 }, risk: 'low' },
+                        { text: '😤 陷进比较里，越想越烦', effects: { mood: -8, stress: 6, discipline: -2 }, risk: 'high' }
+                    ]
+                },
+                {
+                    id: 'resume_ghosted',
+                    title: '👻 简历被已读不回',
+                    description: '那个岗位你觉得挺符合的，认真改了简历，昨天投出去的。今天打开APP，显示「已查看」，没有任何后续。你关掉APP，重新打开，又关掉。',
+                    condition: (s) => s.time.totalDays > 30 && s.time.totalDays <= 90,
+                    options: [
+                        { text: '💪 继续投，不在乎这一家', effects: { skills: 2, stress: 3, discipline: 2 }, risk: 'low' },
+                        { text: '📧 发邮件跟进了一下', effects: { skills: 3, stress: 4 }, risk: 'low' },
+                        { text: '😔 今天不想看这个了', effects: { mood: -5, discipline: -3 }, risk: 'low' }
+                    ]
+                },
+                {
+                    id: 'sleep_until_afternoon',
+                    title: '😴 睡到下午两点',
+                    description: '不是因为昨天很累，是因为不想起来面对这一天。拉开窗帘，阳光是下午的颜色，有点刺眼。',
+                    options: [
+                        { text: '🚶 强迫自己换衣服出门走走', effects: { health: 3, mood: 4, discipline: 3, stress: -2 }, risk: 'low' },
+                        { text: '📱 洗了把脸，刷手机到傍晚', effects: { discipline: -3, mood: -3 }, risk: 'low' },
+                        { text: '😔 告诉自己明天一定早起', effects: { discipline: -1, stress: 2 }, risk: 'low' }
+                    ]
+                },
+                {
+                    id: 'insomnia_3am',
+                    title: '🌙 凌晨三点睡不着',
+                    description: '脑子里开始放电影：上一份工作的结局、那个没说清楚的误会、不知道哪里开始走偏的。你刷了一小时手机，试图把那些念头赶走。',
+                    options: [
+                        { text: '📝 把焦虑的事情写下来', effects: { mood: 4, stress: -4, discipline: 2 }, risk: 'low' },
+                        { text: '📱 刷手机刷到自然睡着', effects: { health: -3, mood: -2, discipline: -2 }, risk: 'low' },
+                        { text: '💧 起来喝了杯水，在黑暗里坐着', effects: { stress: -2, health: -1 }, risk: 'low' }
+                    ]
+                },
+                {
+                    id: 'mom_ask_about_job2',
+                    title: '📞 妈妈问你有没有在找工作',
+                    description: '你说「在找」，她说「哦」，然后沉默了几秒，换了个话题聊起了天气。那个「哦」比任何指责都难受。',
+                    condition: (s) => s.time.totalDays > 30 && s.time.totalDays <= 90,
+                    options: [
+                        { text: '💬 跟她说了真实的压力和难处', effects: { family: 6, mood: -2, stress: -3 }, risk: 'low' },
+                        { text: '😔 说「快了快了」，挂了电话', effects: { family: -3, stress: 4, mood: -4 }, risk: 'medium' },
+                        { text: '😶 沉默了一下，说「嗯」', effects: { family: -2, mood: -6, stress: 4 }, risk: 'high' }
+                    ]
+                },
+                {
+                    id: 'wedding_invitation',
+                    title: '💌 收到了婚礼请柬',
+                    description: '大学同学结婚了，是那种你们关系不远不近的，现在在一线城市买了房。红包还是要发的。',
+                    condition: (s) => s.time.totalDays > 60,
+                    options: [
+                        { text: '🧧 发了个大红包，真心祝福他', effects: { social: 5, money: -500, mood: -3 }, risk: 'low' },
+                        { text: '🎁 发了个普通红包，完成任务', effects: { social: 2, money: -200, mood: -2 }, risk: 'low' },
+                        { text: '😑 没有回复，装没看到', effects: { social: -5, mood: -4, stress: 3 }, risk: 'medium' }
+                    ]
+                },
+                {
+                    id: 'room_smells',
+                    title: '👃 房间开始有味道了',
+                    description: '你不确定是垃圾桶还是没洗的衣服，或者两者都有。你在气味里生活了三天才意识到这件事。',
+                    options: [
+                        { text: '🧹 痛下决心彻底打扫了一遍', effects: { health: 5, discipline: 6, mood: 6, stress: -3 }, risk: 'low' },
+                        { text: '🗑️ 扔了垃圾，衣服先堆着', effects: { health: 2, discipline: -1 }, risk: 'low' },
+                        { text: '🪟 开了个窗，过两天再说', effects: { health: -2, discipline: -3 }, risk: 'low' }
+                    ]
+                },
+                {
+                    id: 'delivery_late',
+                    title: '🍜 点的外卖超时了一小时',
+                    description: '你饿着肚子等了又等，打过去催，骑手说「快了快了」，又等了二十分钟。饭到的时候已经凉了一半，你将就着吃完了。',
+                    options: [
+                        { text: '⭐ 给了好评，理解骑手', effects: { mood: -2, social: 2 }, risk: 'low' },
+                        { text: '⚠️ 给了差评，不是针对骑手', effects: { mood: 2, stress: -1 }, risk: 'low' },
+                        { text: '😤 边吃边刷手机，点了下一单', effects: { mood: -3, money: -50, discipline: -2 }, risk: 'low' }
+                    ]
+                },
+                {
+                    id: 'slow_internet',
+                    title: '📶 网速突然变慢了',
+                    description: '你正在追的剧开始转圈圈。重启路由器没用，换手机热点还是卡。那二十分钟你坐在那里，什么都不想做，什么都做不了。',
+                    options: [
+                        { text: '🧋 趁机出门买了杯奶茶', effects: { mood: 5, money: -30, health: 2 }, risk: 'low' },
+                        { text: '🔄 重启了三次，熬过去了', effects: { stress: 3, mood: -3 }, risk: 'low' },
+                        { text: '😴 干脆躺下来盯天花板', effects: { stress: -1, discipline: -2 }, risk: 'low' }
+                    ]
+                },
+                {
+                    id: 'coupon_expired',
+                    title: '💸 外卖平台满减活动到期了',
+                    description: '你上个月一直在用的那张满30减15的券今天过期了。你打开APP发现新券要满50减8，感觉被平台背刺了。',
+                    options: [
+                        { text: '🍳 算了，自己做饭吧', effects: { health: 3, money: -20, discipline: 2 }, risk: 'low' },
+                        { text: '📱 还是点了，损失一点是一点', effects: { money: -50, mood: -3 }, risk: 'low' },
+                        { text: '📞 找客服投诉，获得补偿', effects: { stress: 2, money: 5, mood: 2 }, risk: 'low' }
+                    ]
+                },
+                {
+                    id: 'telemarketing_call',
+                    title: '📞 被推销电话打扰了',
+                    description: '你正准备认真学点东西，手机响了，是个陌生号码。接起来是卖保险的。你挂掉之后那股学习的劲儿就散了。',
+                    condition: (s) => s.time.totalDays <= 30,
+                    options: [
+                        { text: '🚫 加了黑名单，继续学习', effects: { skills: 2, stress: -1 }, risk: 'low' },
+                        { text: '📱 没找回状态，划了一小时手机', effects: { discipline: -3, mood: -2 }, risk: 'low' },
+                        { text: '🛡️ 下单了一个防骚扰APP', effects: { money: -30, skills: 1 }, risk: 'low' }
+                    ]
+                },
+                {
+                    id: 'ex_partner_post',
+                    title: '💔 看到前任更新了朋友圈',
+                    description: '你不知道为什么还没删他/她。照片里他/她看起来状态很好，笑得很自然。你盯着那张图看了十几秒，然后关掉手机。',
+                    condition: (s) => s.time.totalDays > 90 && s.flags.hasExPartner,
+                    options: [
+                        { text: '🗑️ 终于下定决心删除好友', effects: { mood: 3, stress: -2, discipline: 2 }, risk: 'low' },
+                        { text: '👍 点了个赞，假装洒脱', effects: { mood: -5, social: 1, stress: 3 }, risk: 'low' },
+                        { text: '📱 翻了翻他/她的历史朋友圈', effects: { mood: -8, stress: 5, discipline: -3 }, risk: 'high' }
+                    ]
+                },
+                {
+                    id: 'phone_out_of_credit',
+                    title: '📱 充话费发现欠费了',
+                    description: '你发现手机已经欠费停机，回看记录发现上个月忘充了。刚才打给妈妈的电话没有接通，原因是这个。',
+                    options: [
+                        { text: '💬 立刻充值，第一时间联系妈妈', effects: { family: 3, mood: 2, money: -100 }, risk: 'low' },
+                        { text: '💵 充了话费，没有主动解释', effects: { money: -100, mood: -2 }, risk: 'low' },
+                        { text: '😓 借室友手机充，感觉有点丢脸', effects: { social: -2, mood: -4, money: -100 }, risk: 'medium' }
+                    ]
+                },
+
+                // 搞笑事件
+                {
+                    id: 'upi_hikikomori',
+                    title: '📺 发现自己关注的UP主也在家里蹲',
+                    description: '你最爱的UP主发了条动态：「最近状态不好，在家休整，大家保重。」评论区全是「我也是」。你突然感觉没那么孤独了。',
+                    options: [
+                        { text: '💬 在评论区发了「我也是」', effects: { social: 5, mood: 6 }, risk: 'low' },
+                        { text: '👍 默默点了个赞', effects: { mood: 4 }, risk: 'low' },
+                        { text: '😟 开始担心他的更新频率', effects: { mood: 2, stress: 1 }, risk: 'low' }
+                    ]
+                },
+                {
+                    id: 'delivery_wrong_door',
+                    title: '🚪 外卖骑手敲错了门',
+                    description: '你的外卖送到了，但骑手敲的是隔壁。你听到动静开门，看到骑手和邻居都很尴尬。你们三个人对视了一秒。',
+                    options: [
+                        { text: '😊 帮骑手解围，和邻居打招呼', effects: { social: 5, mood: 4 }, risk: 'low' },
+                        { text: '😐 默默拿了自己的外卖', effects: { mood: 2 }, risk: 'low' },
+                        { text: '📱 拍了下来，发小红书', effects: { reputation: 4, mood: 5 }, risk: 'low' }
+                    ]
+                },
+                {
+                    id: 'pet_staring',
+                    title: '🐱 你的猫/狗盯着你看了五分钟',
+                    description: '你发现你的宠物一直盯着你，不吃不喝，眼神里有某种你说不清楚的东西。你们对视了很久，它先移开了视线。',
+                    condition: (s) => s.flags.hasPet,
+                    options: [
+                        { text: '💬 跟它说了最近的压力', effects: { mood: 8, stress: -4 }, risk: 'low' },
+                        { text: '📱 给它拍了一组照片发朋友圈', effects: { mood: 5, reputation: 3 }, risk: 'low' },
+                        { text: '😰 感觉它也在评判你', effects: { mood: -2, stress: 2 }, risk: 'low' }
+                    ]
+                },
+                {
+                    id: 'upstairs_noise',
+                    title: '🔨 被楼上的装修吵了整整一天',
+                    description: '从上午九点开始，电钻声、锤子声交替响起。你戴上耳机，外卖到了都没听见门铃。下午五点装修停了，你发现自己什么都没做。',
+                    options: [
+                        { text: '📞 去物业投诉，成功缩短时间', effects: { stress: -2, social: 3, mood: 3 }, risk: 'low' },
+                        { text: '📚 去图书馆呆了一天', effects: { skills: 3, mood: 4, stress: -3 }, risk: 'low' },
+                        { text: '😔 戴着耳机躺了一天', effects: { health: -2, discipline: -4, stress: 3 }, risk: 'medium' }
+                    ]
+                },
+                {
+                    id: 'lottery_win_50',
+                    title: '🎟️ 你买彩票中了50块',
+                    description: '你每周买两注彩票，这周中了五十块。你算了算买彩票的总花费，净亏了680块。但今天那50块让你开心了一整天。',
+                    options: [
+                        { text: '🎰 立刻再投入买下周的', effects: { mood: 5, money: -30 }, risk: 'low' },
+                        { text: '💰 把50块转进存款，戒彩票', effects: { money: 50, discipline: 3, mood: 3 }, risk: 'low' },
+                        { text: '🧋 请自己喝了杯奶茶庆祝', effects: { mood: 8, money: -20, health: -1 }, risk: 'low' }
+                    ]
+                },
+
+                // 收养宠物事件
+                {
+                    id: 'stray_pet_encounter',
+                    title: '🐾 遇到一只流浪猫/狗',
+                    description: '下楼买东西的时候，你遇到一只流浪猫/狗，它在你脚边蹭了蹭，眼神楚楚可怜。',
+                    condition: (s) => s.time.totalDays > 7 && !s.flags.hasPet,
+                    options: [
+                        { text: '❤️ 收养它！带它回家', effects: { money: -200, mood: 10 }, risk: 'low', special: 'adopt_pet' },
+                        { text: '😔 不能养，转身离开', effects: { mood: -2 }, risk: 'low' },
+                        { text: '🍖 喂了点食物，然后离开', effects: { mood: 3, money: -20 }, risk: 'low' }
+                    ]
+                },
+
+                // 事件链 - 面试通知
+                {
+                    id: 'interview_notification_chain',
+                    title: '📧 面试通知来了',
+                    description: '内推的公司发来面试通知，时间定在下周一。你需要好好准备。',
+                    condition: (s) => s.flags.pendingInterview,
+                    options: [
+                        { text: '💪 认真准备面试', effects: { skills: 8, stress: 8, discipline: 5 }, risk: 'low' },
+                        { text: '😓 随便准备一下', effects: { skills: 3, stress: 3 }, risk: 'low' },
+                        { text: '😰 放弃这次机会', effects: { mood: -5, discipline: -3 }, risk: 'low' }
+                    ]
+                },
+
+                // 事件链 - 面试结果
+                {
+                    id: 'interview_result_chain',
+                    title: '🎯 面试结果',
+                    description: '面试结束了，HR说会在一周内通知结果。你感觉发挥得还不错，但也不敢太乐观。',
+                    condition: (s) => s.flags.pendingInterview,
+                    options: [
+                        { text: '🎉 通过了！入职准备', effects: { money: 5000, mood: 10, family: 5 }, risk: 'low', special: 'job_offer' },
+                        { text: '😞 没通过，继续找', effects: { mood: -5, stress: 5 }, risk: 'low', special: 'job_rejected' },
+                        { text: '⏳ 等待通知中', effects: { stress: 8, mood: -2 }, risk: 'low' }
+                    ]
+                }
+            ],
+
+            // ==================== 里程碑事件 ====================
+            milestone: [
+                // 第7天
+                {
+                    id: 'week1_review',
+                    title: '🗓️ 一周总结',
+                    description: '你已经失业在家一周了。这一周你过得怎么样？',
+                    condition: (s) => s.time.totalDays === 7,
+                    options: [
+                        { text: '📊 总结经验', effects: { discipline: 8, skills: 5, mood: 2 }, risk: 'low' },
+                        { text: '🎉 庆祝存活', effects: { mood: 10, money: -200 }, risk: 'low' },
+                        { text: '💪 继续努力', effects: { skills: 6, stress: 4 } }
+                    ]
+                },
+
+                // 第30天
+                {
+                    id: 'month1_review',
+                    title: '🌙 满月了',
+                    description: '你已经失业在家一个月了。妈妈打电话来询问情况。',
+                    condition: (s) => s.time.totalDays === 30,
+                    options: [
+                        { text: '💬 如实相告', effects: { family: 8, stress: 5 } },
+                        { text: '😊 报喜不报忧', effects: { family: 4, stress: 3 } },
+                        { text: '🤥 找借口', effects: { family: -4, stress: -2 } }
+                    ]
+                },
+
+                // 第90天
+                {
+                    id: 'quarter_review',
+                    title: '📊 三个月总结',
+                    description: '不知不觉已经过去三个月了。你对现在的生活状态有什么想法？',
+                    condition: (s) => s.time.totalDays === 90,
+                    options: [
+                        { text: '😊 保持现状', effects: { discipline: 6, mood: 4 } },
+                        { text: '🚀 改变策略', effects: { skills: 10, stress: 6 } },
+                        { text: '🎯 调整方向', effects: { mood: 6, stress: -4 } }
+                    ]
+                },
+
+                // 第180天
+                {
+                    id: 'half_year_review',
+                    title: '🎂 半年总结',
+                    description: '时间过得真快，已经半年了。朋友们都在问你的近况。',
+                    condition: (s) => s.time.totalDays === 180,
+                    options: [
+                        { text: '👥 主动联系', effects: { social: 12, mood: 6 } },
+                        { text: '🤫 保持低调', effects: { stress: 3, mood: -2 } },
+                        { text: '🔄 重新规划', effects: { skills: 10, discipline: 8, stress: 5 } }
+                    ]
+                },
+
+                // 第365天
+                {
+                    id: 'year_review',
+                    title: '🏆 一年了',
+                    description: '整整一年过去了。回首这一年，你有什么感悟？',
+                    condition: (s) => s.time.totalDays === 365,
+                    options: [
+                        { text: '🎉 庆祝周年', effects: { mood: 12, money: -500 } },
+                        { text: '🚀 重新出发', effects: { skills: 15, discipline: 10, stress: 6 } },
+                        { text: '😊 接受现实', effects: { mood: 10, stress: -6 } }
+                    ]
+                }
+            ]
+        };
+
+        // ==================== UI更新函数 ====================
+        function updateStats() {
+            for (const [key, value] of Object.entries(STATE.stats)) {
+                const bar = document.getElementById(`${key}-bar`);
+                const val = document.getElementById(`${key}-value`);
+                const container = document.querySelector(`[data-stat="${key}"]`);
+
+                if (val) {
+                    if (key === 'money') {
+                        val.textContent = '¥' + value.toLocaleString();
+                    } else {
+                        val.textContent = value;
+                    }
+                }
+                if (bar) {
+                    const config = CONFIG.stats[key];
+                    if (config && config.max > 0) {
+                        const percent = Math.min(100, Math.max(0, (value / config.max) * 100));
+                        bar.style.width = percent + '%';
+                    }
+                }
+
+                // 更新单项临界状态
+                if (container) {
+                    container.classList.remove('warning', 'critical');
+                    const config = CONFIG.stats[key];
+                    if (config) {
+                        const min = config.min || 0;
+                        const max = config.max || 100;
+                        if (key === 'stress') {
+                            if (value >= 90) container.classList.add('critical');
+                            else if (value >= 70) container.classList.add('warning');
+                        } else {
+                            const criticalThreshold = min + (max - min) * 0.15;
+                            const warningThreshold = min + (max - min) * 0.3;
+                            if (value <= criticalThreshold) {
+                                container.classList.add('critical');
+                            } else if (value <= warningThreshold) {
+                                container.classList.add('warning');
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        function updateTime() {
+            document.getElementById('year').textContent = '第' + STATE.time.year + '年';
+            document.getElementById('month').textContent = '第' + STATE.time.month + '月';
+            document.getElementById('day').textContent = '第' + STATE.time.day + '天';
+            document.getElementById('week').textContent = '第' + STATE.time.week + '周';
+            document.getElementById('actions').textContent = STATE.time.actionsRemaining;
+            document.getElementById('total-days').textContent = STATE.time.totalDays;
+            document.getElementById('current-stage').textContent = getStage();
+        }
+
+        function showEvent(event) {
+            if (!event) return;
+            STATE.currentEvent = event;
+
+            document.getElementById('event-title').textContent = event.title;
+            document.getElementById('event-description').textContent = event.description;
+
+            const optionsDiv = document.getElementById('event-options');
+            optionsDiv.innerHTML = '';
+
+            event.options.forEach((option, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                if (option.risk === 'high') {
+                    btn.classList.add('high-risk');
+                }
+
+                const textSpan = document.createElement('span');
+                textSpan.className = 'option-text';
+                textSpan.textContent = option.text;
+
+                const effectsSpan = document.createElement('span');
+                effectsSpan.className = 'option-effects';
+                effectsSpan.textContent = formatEffects(option.effects);
+
+                btn.appendChild(textSpan);
+                btn.appendChild(effectsSpan);
+                btn.onclick = () => handleChoice(index, option, event);
+                optionsDiv.appendChild(btn);
+            });
+        }
+
+        function addLog(message) {
+            const log = document.getElementById('message-log');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.textContent = `[${getFormattedTime()}] ${message}`;
+            log.insertBefore(entry, log.firstChild);
+
+            while (log.children.length > 50) {
+                log.removeChild(log.lastChild);
+            }
+        }
+
+        // ==================== 游戏逻辑 ====================
+        function handleChoice(index, option, event) {
+            if (STATE.isOver) return;
+
+            // 应用效果
+            const changes = applyEffects(option.effects);
+
+            // 显示数值变化
+            changes.forEach(change => {
+                const sign = change.delta >= 0 ? '↑' : '↓';
+                addLog(`${change.stat} ${sign} ${Math.abs(change.delta)}`);
+            });
+
+            addLog(`✓ ${option.text}`);
+            updateStats();
+
+            // 追踪行为用于成就系统
+            trackBehavior(option);
+
+            // 检查失败条件 - 所有9个数值都有临界值
+            if (STATE.stats.health <= 0) {
+                showEnding('💔 健康崩溃', '长期不规律的生活方式让你的健康彻底崩溃。如果可以重来，你会更照顾自己的身体...', 'negative');
+                return;
+            }
+            if (STATE.stats.mood <= 0) {
+                showEnding('💔 心理危机', '压力和孤独让你的心理防线彻底崩溃。请记得，寻求帮助不是软弱的表现。', 'negative');
+                return;
+            }
+            if (STATE.stats.money <= 0) {
+                showEnding('💸 破产', '你已经身无分文，无法维持基本生活。这是家里蹲的终极失败...', 'negative');
+                return;
+            }
+            if (STATE.stats.family <= 0) {
+                showEnding('💔 家庭决裂', '与家人的关系彻底破裂。你孤身一人，感到前所未有的孤独。', 'negative');
+                return;
+            }
+            if (STATE.stats.skills <= 0) {
+                showEnding('📉 能力丧失', '你的所有技能都退化了，变成了一个一无是处的人。社会不再需要你...', 'negative');
+                return;
+            }
+            if (STATE.stats.social <= 0) {
+                showEnding('👤 社会性死亡', '你已经完全与社会脱节，没有人记得你的存在。这是彻底的孤独...', 'negative');
+                return;
+            }
+            if (STATE.stats.discipline <= 0) {
+                showEnding('😔 彻底堕落', '你失去了所有自律，每天混吃等死，彻底放弃了人生...', 'negative');
+                return;
+            }
+            if (STATE.stats.stress >= 100) {
+                showEnding('😰 压力崩溃', '压力积累到极限，你的精神和身体都垮了。请记住，适度放松很重要...', 'negative');
+                return;
+            }
+            if (STATE.stats.reputation <= 0) {
+                showEnding('📢 声誉扫地', '你的名声彻底臭了，所有人都在议论你的失败。社会性死亡...', 'negative');
+                return;
+            }
+
+            // 没有失败，将数值限制到正常范围
+            clampStatsToMin();
+            updateStats();
+
+            // 检查胜利条件
+            if (STATE.stats.money >= 500000 && STATE.stats.skills >= 70) {
+                showEnding('🎉 经济独立！', '通过不懈努力和节俭生活，你终于积累了足够的财富。现在的你有更多选择自由了！', 'positive');
+                return;
+            }
+            if (STATE.stats.skills >= 80 && STATE.stats.mood >= 60 && STATE.time.totalDays >= 365) {
+                showEnding('🎯 找到人生方向！', '经过长期的探索和尝试，你终于找到了自己真正热爱的事业方向。这只是新旅程的开始！', 'positive');
+                return;
+            }
+            if (STATE.stats.mood >= 60 && STATE.stats.family >= 60 && STATE.time.totalDays >= 180) {
+                showEnding('⚖️ 接受平衡', '你学会了与现实和解，找到了内心的平衡点。这种平静也许也是一种智慧。', 'neutral');
+                return;
+            }
+
+            // 处理特殊事件
+            if (option.special) {
+                handleSpecialEvent(option.special);
+            }
+
+            // 消耗行动点
+            STATE.time.actionsRemaining--;
+            if (STATE.time.actionsRemaining <= 0) {
+                STATE.time.actionsRemaining = 2;
+                STATE.time.day++;
+                STATE.time.totalDays++;
+
+                // 更新周/月/年
+                if (STATE.time.day > 7) {
+                    STATE.time.day = 1;
+                    STATE.time.week++;
+                    // 生成新周目标
+                    STATE.currentGoals = generateWeeklyGoals();
+                    addLog('📋 新周目标已更新');
+                }
+                if (STATE.time.week > 4) {
+                    STATE.time.week = 1;
+                    STATE.time.month++;
+                }
+                if (STATE.time.month > 12) {
+                    STATE.time.month = 1;
+                    STATE.time.year++;
+                }
+
+                // 每日自然效果和消耗
+                // 生活费消耗
+                STATE.stats.money -= 200;
+
+                // 身体自然衰减
+                STATE.stats.health -= 2;
+
+                // 自律自然衰减
+                STATE.stats.discipline -= 1;
+
+                // 压力自然增长
+                STATE.stats.stress = Math.min(100, STATE.stats.stress + 2);
+
+                // 压力自然恢复（如果有）
+                if (STATE.stats.stress > 0) {
+                    STATE.stats.stress = Math.max(0, STATE.stats.stress - 1);
+                }
+
+                // 检查目标和成就
+                checkGoals();
+                checkAchievements();
+
+                addLog('--- 新的一天 ---');
+            }
+
+            updateTime();
+            updateGoalTracker();
+
+            // 下一个事件
+            setTimeout(() => {
+                nextEvent();
+            }, 300);
+        }
+
+        function handleSpecialEvent(specialType) {
+            switch(specialType) {
+                case 'adopt_cat':
+                    STATE.flags.hasCat = true;
+                    addLog('🐱 你收养了一只流浪猫！');
+                    break;
+                case 'dating_start':
+                    STATE.activeEventChains.push('dating');
+                    STATE.flags.hasPartner = true;
+                    addLog('💕 你开始了网恋...');
+                    break;
+                case 'dating_heavy':
+                    if (STATE.activeEventChains.includes('dating')) {
+                        addLog('💕 你的网恋关系进展顺利！');
+                        STATE.stats.social += 10;
+                        STATE.stats.mood += 10;
+                    }
+                    break;
+                case 'dating_breakup':
+                    if (STATE.flags.hasPartner) {
+                        STATE.flags.hasPartner = false;
+                        STATE.activeEventChains = STATE.activeEventChains.filter(c => c !== 'dating');
+                        addLog('💔 分手了...');
+                        STATE.stats.mood -= 20;
+                        STATE.stats.stress += 15;
+                    }
+                    break;
+                case 'startup_plan':
+                    STATE.activeEventChains.push('startup');
+                    addLog('📝 你开始制定创业计划...');
+                    break;
+                case 'startup_team':
+                    if (STATE.activeEventChains.includes('startup')) {
+                        addLog('👥 你找到了创业伙伴！');
+                        STATE.activeEventChains.push('startup_with_team');
+                    }
+                    break;
+                case 'startup_allin':
+                    if (STATE.activeEventChains.includes('startup')) {
+                        addLog('🚀 你全身心投入创业！');
+                        if (Math.random() > 0.6) {
+                            // 60%失败
+                            addLog('💥 创业失败了...损失惨重');
+                            STATE.stats.money -= 30000;
+                            STATE.stats.mood -= 25;
+                            STATE.stats.stress += 20;
+                        } else {
+                            setTimeout(() => {
+                                if (!STATE.isOver) {
+                                    addLog('🎉 创业成功！你获得了第一笔投资！');
+                                    STATE.stats.money += 80000;
+                                    STATE.flags.hasStartup = true;
+                                    updateStats();
+                                }
+                            }, 2000);
+                        }
+                    }
+                    break;
+                // 求职事件链
+                case 'interview_attend':
+                    STATE.jobSearch.stage = 'waiting';
+                    STATE.jobSearch.totalInterviews++;
+                    STATE.jobSearch.daysSinceLastAction = 0;
+                    addLog('📋 你参加了面试，等待结果...');
+                    break;
+                case 'interview_skip':
+                    STATE.jobSearch.stage = 'none';
+                    addLog('😓 你放弃了这次面试机会');
+                    break;
+                case 'job_offer_accept':
+                    STATE.jobSearch.stage = 'hired';
+                    STATE.jobSearch.pendingOffers = 0;
+                    addLog('💼 你接受了工作offer！');
+                    // 被录用后触发一系列新事件
+                    setTimeout(() => triggerJobEvents(), 3000);
+                    break;
+                case 'job_offer_reject':
+                    STATE.jobSearch.pendingOffers--;
+                    addLog('🤔 你拒绝了工作offer');
+                    break;
+                case 'job_reject':
+                    STATE.jobSearch.stage = 'rejected';
+                    STATE.jobSearch.totalRejections++;
+                    addLog('😢 你被拒绝了...');
+                    break;
+                // 新增：情感共鸣事件特殊处理
+                case 'mom_visited':
+                    STATE.flags.momVisited = true;
+                    addLog('🏠 记得妈妈来过这件事...');
+                    break;
+                case 'accept_interview':
+                    STATE.flags.pendingInterview = true;
+                    addLog('💼 你收到了面试机会...');
+                    break;
+                case 'adopt_pet':
+                    STATE.flags.hasPet = true;
+                    addLog('🐾 你收养了一只流浪宠物！');
+                    break;
+                case 'job_offer':
+                    STATE.flags.pendingInterview = false;
+                    addLog('🎉 你通过了面试！');
+                    break;
+                case 'job_rejected':
+                    STATE.flags.pendingInterview = false;
+                    STATE.jobSearch.totalRejections++;
+                    addLog('😢 面试没通过...');
+                    break;
+            }
+        }
+
+        // 工作后的连续事件
+        function triggerJobEvents() {
+            if (STATE.jobSearch.stage !== 'hired') return;
+
+            const jobEvents = [
+                { title: '💼 入职第一天', desc: '今天是你入职的第一天，新环境有点紧张...', effects: { stress: 10, mood: 5, skills: 3 } },
+                { title: '📋 新任务', desc: '主管给你分配了第一个任务，看起来不简单...', effects: { stress: 8, skills: 5 } },
+                { title: '👥 同事聚餐', desc: '同事们邀请你一起吃饭...', effects: { social: 8, money: -200, mood: 6 } },
+                { title: '😰 工作压力', desc: '工作压力逐渐增大，你开始怀疑自己的选择...', effects: { stress: 15, mood: -8, health: -5 } },
+                { title: '💰 发工资了', desc: '收到了第一笔工资！', effects: { money: 8000, mood: 12 } }
+            ];
+
+            let index = 0;
+            const interval = setInterval(() => {
+                if (STATE.isOver || index >= jobEvents.length || STATE.jobSearch.stage !== 'hired') {
+                    clearInterval(interval);
+                    return;
+                }
+                const evt = jobEvents[index];
+                addLog(`${evt.title}: ${evt.desc}`);
+                applyEffects(evt.effects);
+                updateStats();
+                index++;
+            }, 15000); // 每15秒触发一个工作事件
+        }
+
+        function nextEvent() {
+            // 首先检查里程碑事件
+            for (const event of EVENTS.milestone) {
+                if (event.condition && event.condition(STATE)) {
+                    if (!STATE.milestones.includes(event.id)) {
+                        STATE.milestones.push(event.id);
+                        showEvent(event);
+                        return;
+                    }
+                }
+            }
+
+            // 根据求职状态选择事件
+            const jobStage = STATE.jobSearch.stage;
+
+            // 如果正在等待面试结果
+            if (jobStage === 'waiting') {
+                STATE.jobSearch.daysSinceLastAction++;
+                // 等待3-5天后出结果
+                if (STATE.jobSearch.daysSinceLastAction >= 3 + Math.floor(Math.random() * 3)) {
+                    if (Math.random() < 0.35) {
+                        // 35%概率收到offer
+                        const offerEvent = EVENTS.random.find(e => e.id === 'job_offer');
+                        if (offerEvent) {
+                            showEvent(offerEvent);
+                            return;
+                        }
+                    } else {
+                        // 65%概率收到拒信
+                        const rejectEvent = EVENTS.random.find(e => e.id === 'rejection_letter');
+                        if (rejectEvent) {
+                            showEvent(rejectEvent);
+                            return;
+                        }
+                    }
+                }
+            }
+
+            // 如果已入职，过滤掉求职相关事件
+            let availableEvents = EVENTS.random;
+            if (jobStage === 'hired') {
+                // 只显示非求职相关的随机事件
+                availableEvents = EVENTS.random.filter(e => !e.category || e.category !== 'job');
+            }
+
+            // 过滤掉不符合条件的事件
+            availableEvents = availableEvents.filter(e => !e.condition || e.condition(STATE));
+
+            // 35%概率随机事件，65%日常事件
+            if (Math.random() < 0.35 && availableEvents.length > 0) {
+                const event = availableEvents[Math.floor(Math.random() * availableEvents.length)];
+                showEvent(event);
+            } else {
+                const event = EVENTS.daily[Math.floor(Math.random() * EVENTS.daily.length)];
+                showEvent(event);
+            }
+        }
+
+        function showEnding(title, description, type) {
+            STATE.isOver = true;
+            document.getElementById('ending-title').textContent = title;
+            document.getElementById('ending-description').textContent = description;
+            document.getElementById('ending-stats').innerHTML = `
+                <h3>📊 最终统计</h3>
+                <p>📅 存活天数: <strong>${STATE.time.totalDays}</strong> 天</p>
+                <p>❤️ 健康: ${STATE.stats.health}/100</p>
+                <p>😊 心情: ${STATE.stats.mood}/100</p>
+                <p>💰 存款: ¥${STATE.stats.money.toLocaleString()}</p>
+                <p>📚 技能: ${STATE.stats.skills}/100</p>
+                <p>👥 社交: ${STATE.stats.social}/100</p>
+                <p>🏠 家庭: ${STATE.stats.family}/100</p>
+            `;
+
+            // 显示解锁的成就
+            const achievementCount = STATE.unlockedAchievements.length;
+            document.getElementById('ending-achievements').innerHTML = `
+                <p style="margin-top: 15px;">🏆 解锁成就: ${achievementCount}/${Object.keys(ACHIEVEMENTS).length}</p>
+            `;
+
+            document.getElementById('game-over-modal').classList.remove('hidden');
+        }
+
+        function saveGame() {
+            try {
+                localStorage.setItem('hikikomori_save', JSON.stringify(STATE));
+                addLog('💾 游戏已保存');
+            } catch (e) {
+                addLog('保存失败: ' + e.message);
+            }
+        }
+
+        function loadGame() {
+            try {
+                const saved = localStorage.getItem('hikikomori_save');
+                if (saved) {
+                    const data = JSON.parse(saved);
+                    Object.assign(STATE, data);
+                    updateStats();
+                    updateTime();
+                    updateGoalTracker();
+                    updateAchievementList();
+                    addLog('📂 游戏已加载');
+                } else {
+                    addLog('没有找到存档');
+                }
+            } catch (e) {
+                addLog('加载失败: ' + e.message);
+            }
+        }
+
+        function restartGame() {
+            if (confirm('确定要重新开始吗？当前进度将丢失。')) {
+                localStorage.removeItem('hikikomori_save');
+                location.reload();
+            }
+        }
+
+        // ==================== Canvas渲染 ====================
+        function drawCanvas() {
+            const canvas = document.getElementById('game-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+
+            // 清空
+            ctx.fillStyle = '#1a1a2e';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 绘制渐变背景
+            const hour = new Date().getHours();
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            if (hour >= 6 && hour < 18) {
+                gradient.addColorStop(0, '#87CEEB');
+                gradient.addColorStop(1, '#E0F7FA');
+            } else {
+                gradient.addColorStop(0, '#1a1a2e');
+                gradient.addColorStop(1, '#16213e');
+            }
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 绘制房间
+            ctx.fillStyle = '#f5f5dc';
+            ctx.fillRect(50, 100, 300, 150);
+
+            // 地板
+            ctx.fillStyle = '#8B7355';
+            ctx.fillRect(50, 220, 300, 30);
+
+            // 窗户
+            ctx.fillStyle = hour >= 6 && hour < 18 ? '#87CEEB' : '#2c3e50';
+            ctx.fillRect(280, 120, 50, 50);
+            ctx.strokeStyle = '#8B4513';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(280, 120, 50, 50);
+
+            // 电脑桌
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(150, 180, 100, 10);
+
+            // 电脑屏幕
+            ctx.fillStyle = '#333';
+            ctx.fillRect(170, 150, 60, 30);
+            ctx.fillStyle = '#4a90d9';
+            ctx.fillRect(173, 153, 54, 24);
+
+            // 绘制角色
+            const charX = 200;
+            const charY = 140;
+
+            // 身体
+            ctx.fillStyle = '#4a90d9';
+            ctx.fillRect(charX - 15, charY, 30, 40);
+
+            // 头
+            ctx.fillStyle = '#ffdbac';
+            ctx.fillRect(charX - 10, charY - 20, 20, 20);
+
+            // 头发
+            ctx.fillStyle = '#3d2314';
+            ctx.fillRect(charX - 12, charY - 25, 24, 8);
+
+            // 眼睛
+            ctx.fillStyle = '#000';
+            ctx.fillRect(charX - 5, charY - 12, 3, 3);
+            ctx.fillRect(charX + 2, charY - 12, 3, 3);
+
+            // 嘴巴（根据心情）
+            const mood = STATE.stats.mood;
+            ctx.fillStyle = '#000';
+            if (mood >= 60) {
+                ctx.fillRect(charX - 5, charY - 4, 10, 2);
+            } else if (mood >= 30) {
+                ctx.fillRect(charX - 5, charY - 3, 10, 1);
+            } else {
+                ctx.fillRect(charX - 5, charY - 2, 10, 2);
+            }
+
+            // 特殊装饰
+            if (STATE.flags.hasCat) {
+                ctx.fillStyle = '#ff9966';
+                ctx.font = '20px Arial';
+                ctx.fillText('🐱', 320, 200);
+            }
+
+            // 状态指示
+            ctx.font = '14px Arial';
+            if (STATE.stats.health < 30) {
+                ctx.fillText('❤️', 30, 30);
+            }
+            if (STATE.stats.stress > 70) {
+                ctx.fillText('😰', 50, 30);
+            }
+        }
+
+        // ==================== 初始化 ====================
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('家里蹲模拟器 v2.0 初始化...');
+
+            // 初始化目标
+            STATE.currentGoals = generateWeeklyGoals();
+
+            // 绑定按钮
+            document.getElementById('btn-save').onclick = saveGame;
+            document.getElementById('btn-load').onclick = loadGame;
+            document.getElementById('btn-restart').onclick = restartGame;
+            document.getElementById('btn-restart-modal').onclick = restartGame;
+
+            // 初始显示
+            updateStats();
+            updateTime();
+            updateGoalTracker();
+            updateAchievementList();
+            drawCanvas();
+            showEvent(EVENTS.initial);
+
+            addLog('🎮 欢迎来到家里蹲模拟器 v2.0！');
+            addLog('💡 新功能：每周目标、成就系统、高风险选项');
+
+            // 定时更新
+            setInterval(drawCanvas, 1000);
+
+            console.log('✅ 游戏初始化完成！');
+            console.log('📊 事件总数:', EVENTS.daily.length + EVENTS.random.length + EVENTS.milestone.length);
+        });
+    </script>
+</body>
+</html>

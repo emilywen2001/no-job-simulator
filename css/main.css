@@ -1,0 +1,492 @@
+/* ============================================
+   家里蹲模拟器 - 主样式文件
+   像素风格设计
+   ============================================ */
+
+/* ===== CSS变量 ===== */
+:root {
+    --bg-color: #1a1a2e;
+    --panel-bg: #16213e;
+    --panel-border: #0f3460;
+    --text-color: #eaeaea;
+    --accent-color: #e94560;
+    --success-color: #4ade80;
+    --warning-color: #fbbf24;
+    --danger-color: #ef4444;
+
+    /* 数值颜色 */
+    --health-color: #ef4444;
+    --mood-color: #06b6d4;
+    --money-color: #fbbf24;
+    --social-color: #10b981;
+    --skills-color: #a855f7;
+    --family-color: #f97316;
+    --reputation-color: #6366f1;
+    --discipline-color: #ec4899;
+    --stress-color: #fcd34d;
+
+    /* 像素字体 */
+    --pixel-font: 'Press Start 2P', monospace;
+}
+
+/* ===== 基础样式 ===== */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    font-size: 16px;
+}
+
+body {
+    font-family: var(--pixel-font);
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    min-height: 100vh;
+    line-height: 1.6;
+    image-rendering: pixelated;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: crisp-edges;
+}
+
+/* ===== 游戏容器 ===== */
+#game-container {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 10px;
+}
+
+/* ===== 头部 ===== */
+#header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 20px;
+    background: var(--panel-bg);
+    border: 4px solid var(--panel-border);
+    margin-bottom: 15px;
+}
+
+.game-title {
+    font-size: 1.2rem;
+    color: var(--accent-color);
+    text-shadow: 2px 2px 0 #000;
+}
+
+.time-display {
+    display: flex;
+    gap: 15px;
+    font-size: 0.7rem;
+}
+
+.time-display span {
+    padding: 5px 10px;
+    background: var(--bg-color);
+    border: 2px solid var(--panel-border);
+}
+
+.actions-remaining {
+    font-size: 0.7rem;
+    padding: 5px 10px;
+    background: var(--accent-color);
+    color: #fff;
+}
+
+/* ===== 主内容区 ===== */
+#main {
+    display: flex;
+    gap: 15px;
+    flex: 1;
+}
+
+/* ===== 数值面板 ===== */
+#stats-panel {
+    flex: 0 0 250px;
+    background: var(--panel-bg);
+    border: 4px solid var(--panel-border);
+    padding: 15px;
+    overflow-y: auto;
+    max-height: calc(100vh - 180px);
+}
+
+#stats-panel h2 {
+    font-size: 0.9rem;
+    margin-bottom: 15px;
+    text-align: center;
+    border-bottom: 2px solid var(--panel-border);
+    padding-bottom: 10px;
+}
+
+.stats-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.stat-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.6rem;
+    padding: 8px;
+    background: var(--bg-color);
+    border: 2px solid var(--panel-border);
+}
+
+.stat-icon {
+    font-size: 1rem;
+}
+
+.stat-name {
+    flex: 0 0 40px;
+}
+
+.stat-bar-container {
+    flex: 1;
+    height: 12px;
+    background: #000;
+    border: 2px solid #333;
+}
+
+.stat-bar {
+    height: 100%;
+    transition: width 0.3s ease;
+}
+
+.stat-value {
+    flex: 0 0 35px;
+    text-align: right;
+}
+
+.stat-value.money {
+    color: var(--money-color);
+    font-size: 0.65rem;
+}
+
+/* 数值条颜色 */
+#health-bar { background: var(--health-color); }
+#mood-bar { background: var(--mood-color); }
+#social-bar { background: var(--social-color); }
+#skills-bar { background: var(--skills-color); }
+#family-bar { background: var(--family-color); }
+#reputation-bar { background: var(--reputation-color); }
+#discipline-bar { background: var(--discipline-color); }
+#stress-bar { background: var(--stress-color); }
+
+/* ===== 游戏内容区 ===== */
+#game-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+/* Canvas */
+#game-canvas {
+    width: 100%;
+    height: 300px;
+    background: #000;
+    border: 4px solid var(--panel-border);
+    image-rendering: pixelated;
+}
+
+/* 事件面板 */
+#event-panel {
+    flex: 1;
+    background: var(--panel-bg);
+    border: 4px solid var(--panel-border);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+}
+
+.event-header {
+    font-size: 1rem;
+    margin-bottom: 15px;
+    color: var(--accent-color);
+    text-shadow: 2px 2px 0 #000;
+}
+
+.event-description {
+    font-size: 0.7rem;
+    line-height: 1.8;
+    margin-bottom: 20px;
+    padding: 15px;
+    background: var(--bg-color);
+    border: 2px solid var(--panel-border);
+    min-height: 80px;
+}
+
+.event-options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.option-btn {
+    font-family: var(--pixel-font);
+    font-size: 0.65rem;
+    padding: 12px 15px;
+    background: var(--bg-color);
+    border: 3px solid var(--panel-border);
+    color: var(--text-color);
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.option-btn:hover {
+    background: var(--panel-border);
+    border-color: var(--accent-color);
+    transform: translateX(5px);
+}
+
+.option-btn:active {
+    transform: translateX(3px);
+}
+
+.option-text {
+    flex: 1;
+}
+
+.option-effects {
+    font-size: 0.55rem;
+    color: var(--success-color);
+    text-align: right;
+}
+
+/* ===== 信息面板 ===== */
+#info-panel {
+    flex: 0 0 220px;
+    background: var(--panel-bg);
+    border: 4px solid var(--panel-border);
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    max-height: calc(100vh - 180px);
+    overflow-y: auto;
+}
+
+.panel-section h3 {
+    font-size: 0.7rem;
+    margin-bottom: 10px;
+    border-bottom: 2px solid var(--panel-border);
+    padding-bottom: 5px;
+}
+
+.info-content {
+    font-size: 0.6rem;
+    line-height: 1.8;
+}
+
+.info-content p {
+    margin-bottom: 8px;
+}
+
+.goals p {
+    padding: 5px 0;
+    border-bottom: 1px dashed var(--panel-border);
+}
+
+.controls {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.controls button {
+    font-family: var(--pixel-font);
+    font-size: 0.6rem;
+    padding: 10px;
+    background: var(--bg-color);
+    border: 2px solid var(--panel-border);
+    color: var(--text-color);
+    cursor: pointer;
+}
+
+.controls button:hover {
+    background: var(--panel-border);
+}
+
+/* ===== 消息日志 ===== */
+#message-log {
+    height: 80px;
+    background: var(--panel-bg);
+    border: 4px solid var(--panel-border);
+    padding: 10px;
+    margin-top: 15px;
+    overflow-y: auto;
+}
+
+.log-entry {
+    font-size: 0.6rem;
+    padding: 5px;
+    border-bottom: 1px dashed var(--panel-border);
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* ===== 模态框 ===== */
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.8);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.modal.hidden {
+    display: none;
+}
+
+.modal-content {
+    background: var(--panel-bg);
+    border: 4px solid var(--accent-color);
+    padding: 30px;
+    max-width: 500px;
+    text-align: center;
+}
+
+.modal-content h2 {
+    font-size: 1.2rem;
+    margin-bottom: 20px;
+    color: var(--accent-color);
+}
+
+.modal-content p {
+    font-size: 0.7rem;
+    margin-bottom: 15px;
+    line-height: 1.8;
+}
+
+#ending-stats {
+    font-size: 0.65rem;
+    margin: 20px 0;
+    padding: 15px;
+    background: var(--bg-color);
+    border: 2px solid var(--panel-border);
+}
+
+#btn-restart-modal {
+    margin-top: 15px;
+    padding: 15px 30px;
+    font-size: 0.7rem;
+}
+
+/* ===== 滚动条样式 ===== */
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--bg-color);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--panel-border);
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--accent-color);
+}
+
+/* ===== 响应式设计 ===== */
+@media (max-width: 1200px) {
+    #main {
+        flex-direction: column;
+    }
+
+    #stats-panel,
+    #info-panel {
+        flex: 1;
+        max-height: none;
+    }
+}
+
+@media (max-width: 768px) {
+    html {
+        font-size: 14px;
+    }
+
+    .game-title {
+        font-size: 0.9rem;
+    }
+
+    .time-display {
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    #stats-panel .stats-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ===== 动画效果 ===== */
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+}
+
+.pulse {
+    animation: pulse 2s infinite;
+}
+
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+}
+
+.shake {
+    animation: shake 0.5s ease;
+}
+
+/* ===== 警告状态 ===== */
+.stat-item.warning .stat-bar {
+    animation: pulse 1s infinite;
+}
+
+.stat-item.critical {
+    border-color: var(--danger-color);
+    animation: shake 0.5s ease;
+}
+
+/* ===== 数值变化动画 ===== */
+@keyframes valueUp {
+    0% { transform: translateY(0); color: var(--success-color); }
+    50% { transform: translateY(-10px); }
+    100% { transform: translateY(0); }
+}
+
+@keyframes valueDown {
+    0% { transform: translateY(0); color: var(--danger-color); }
+    50% { transform: translateY(10px); }
+    100% { transform: translateY(0); }
+}
+
+.value-up {
+    animation: valueUp 0.5s ease;
+}
+
+.value-down {
+    animation: valueDown 0.5s ease;
+}
